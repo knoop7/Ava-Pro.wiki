@@ -36,17 +36,7 @@ The built-in browser is a full-screen WebView that can display any web content.
 
 ---
 
-## Settings
 
-### How to Open
-
-Open browser via Home Assistant service:
-
-```yaml
-service: esphome.your_device_name_ha_remote_url
-data:
-  url: "http://your-ha-address:8123/lovelace/0"
-```
 
 ### Settings Options
 
