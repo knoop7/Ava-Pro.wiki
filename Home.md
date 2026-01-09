@@ -15,22 +15,19 @@ Ava is an Android voice assistant app based on the ESPHome protocol, turning you
 ### Core Features
 - [Voice Control](Voice-Control.md) - Wake words, speech recognition, TTS
 - [Screensaver](Screensaver.md) - Xiaomi Wallpaper, image/web screensavers
+- [Weather Display](Weather-Display.md) - Real-time weather, weather cards
 - [Notification Scenes](Notification-Scenes.md) - Full-screen notifications, custom scenes
 - [Music Playback](Music-Playback.md) - Media player, album covers
 
 ### Advanced Features
 - [Camera](Camera.md) - Photos, video streaming
 - [Built-in Browser](Browser.md) - HA dashboards, custom web pages
-- [Sensors](Sensors.md) - Light, proximity, diagnostic info
-
-### Home Assistant Integration
-- [ESPHome Integration](ESPHome-Integration.md) - Connection setup
-- [Services](Services.md) - Available service calls
-- [Entities](Entities.md) - Device entity details
+- [Sensors](Sensors.md) - Light, magnetic, proximity sensors
+- [Bluetooth](Bluetooth.md) - Presence detection, Bluetooth proxy
 
 ### Troubleshooting
 - [FAQ](FAQ.md) - Frequently asked questions
-- [Permissions](Permissions.md) - Required permissions
+- [System Requirements](System-Requirements.md) - Supported devices and versions
 
 ---
 
