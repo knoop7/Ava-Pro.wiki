@@ -6,7 +6,7 @@ Ava is an Android voice assistant app based on the ESPHome protocol, turning you
 
 ---
 
-## 📚 Documentation
+##  Documentation
 
 ### Getting Started
 - [Quick Start](Quick-Start.md) - Installation and initial setup
@@ -35,7 +35,7 @@ Ava is an Android voice assistant app based on the ESPHome protocol, turning you
 
 ---
 
-## 🔗 Links
+##  Links
 
 - **GitHub**: https://github.com/knoop7/Ava
 - **Original Project**: https://github.com/brownard/Ava
