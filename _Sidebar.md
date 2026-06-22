@@ -29,5 +29,7 @@
  
 ---
  
-[Home](Home) | [GitHub](https://github.com/knoop7/Ava) | [Ava Mods](https://github.com/knoop7/ava-mods)
+[Home](Home)
+[GitHub](https://github.com/knoop7/Ava)
+[Ava Mods](https://github.com/knoop7/ava-mods)
  
