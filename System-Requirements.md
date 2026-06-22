@@ -2,37 +2,31 @@
 
 This page lists the system requirements for running Ava.
 
-## Why Choose Ava?
-
-Compared to solutions like Fully Kiosk Browser, Ava has the following advantages:
-
-| Comparison | Ava | Fully Kiosk |
-|------------|-----|-------------|
-| Memory Usage | 100-150 MB | 200-300 MB |
-| Display Method | Overlay (better effect) | Embedded browser |
-| Voice Assistant | Native support | Requires extra config |
-| Price | Free & Open Source | Paid |
-
-More info: https://www.fully-kiosk.com/
-
 ---
 
 ## Android Device Requirements
 
 | Requirement | Minimum | Recommended |
 |-------------|---------|-------------|
-| Android Version | 7.0 (API 24) | 10.0 or higher |
+| Android Version | 5.0 (API 21) | 10.0 or higher |
 | CPU Architecture | armeabi-v7a | arm64-v8a |
 | RAM | 1GB | 2GB or higher |
 | Storage | 100MB | 200MB |
 
-### A64 Device Special Optimization
+Ava supports Android 5-16, including 32-bit devices. Cheap tablets and old phones work reliably.
 
-Ava has special optimizations for A64 chip devices (such as some Allwinner tablets, smart screens, etc.):
+### Supported Languages
 
-- Automatic A64 device type detection
-- Performance optimization for low-end hardware
-- Support for older devices running Android 7.0-8.0
+| Language | Status |
+|----------|--------|
+| English | Full |
+| Chinese | Full |
+| Russian | Full |
+| Portuguese | Full |
+| Vietnamese | Full |
+| German | Full (added in 0.5.2) |
+
+System language automatically selects the UI language.
 
 ---
 
@@ -71,7 +65,7 @@ Ava has special optimizations for A64 chip devices (such as some Allwinner table
 | Permission | Purpose |
 |------------|---------|
 | RECORD_AUDIO | Microphone recording for voice input |
-| SYSTEM_ALERT_WINDOW | Overlay for screensaver, notifications, etc. |
+| SYSTEM_ALERT_WINDOW | Overlay for screensaver, notifications, floating windows |
 | FOREGROUND_SERVICE | Keep service running |
 | INTERNET | Network access for HA communication |
 | WAKE_LOCK | Keep device awake |
@@ -80,10 +74,22 @@ Ava has special optimizations for A64 chip devices (such as some Allwinner table
 
 | Permission | Purpose |
 |------------|---------|
-| CAMERA | Camera features |
-| BLUETOOTH | Bluetooth presence detection |
+| CAMERA | Camera features (photos, video, face detection) |
+| BLUETOOTH | Bluetooth presence detection and BLE proxy |
 | ACCESS_FINE_LOCATION | Required for Bluetooth scanning |
 | WRITE_SETTINGS | Adjust screen brightness |
+
+### Elevated Permissions (Optional)
+
+Ava works without root, but some features benefit from elevated permissions:
+
+| Method | Purpose | Description |
+|--------|---------|-------------|
+| Shizuku | Elevated permissions without root | Screen control, display resolution, intent execution |
+| Root | Full system access | Boot scripts, screen control, reboot, background protection |
+| Device Admin | Lock screen without root | Screen lock control |
+
+See [Permissions](Permissions.md) for detailed setup guide.
 
 ---
 
@@ -96,18 +102,16 @@ Ava has special optimizations for A64 chip devices (such as some Allwinner table
 | Old phones | Cheap, easy to obtain | Small screen |
 | Tablets | Large screen, good display | Needs fixed placement |
 | Touch Screen Speakers | Good audio, high quality microphone | Dedicated device |
-| Android devices with screens | Designed for this purpose | May be expensive |
+| Car head units | Built-in screen | Limited compatibility |
+| Smart mirrors | Integrated display | Custom setup |
+| Echo Show / Portal | Built-in screen and mic | Limited Android version |
 
 ### Device Selection Tips
 
 1. **Screen Size**: 7-10 inches is ideal for control panels
 2. **Microphone**: Ensure good microphone quality for voice recognition
 3. **Speaker**: Ensure acceptable speaker quality
-4. **Touch Screen Speakers**: Supports touch screen speaker devices like Xiaomi Touch Screen Speaker
-
-### Noise Cancellation Technology
-
-Ava has built-in noise cancellation technology to improve voice recognition accuracy in noisy environments.
+4. **Power**: Keep device plugged in for 24/7 operation
 
 ---
 
@@ -120,8 +124,8 @@ Ava automatically detects device capabilities and adjusts features based on hard
 | Camera | Auto-detect front/back cameras |
 | Light Sensor | Light sensor screen off feature |
 | Proximity Sensor | Proximity sensor wake feature |
-| Temperature/Humidity/Pressure Sensors | Environment sensor data |
-| A64 Device Type | Low-end device optimization |
+| Environment Sensors | Temperature/humidity/pressure data |
+| BLE Capabilities | Bluetooth proxy capability tier |
 
 ---
 
@@ -129,9 +133,11 @@ Ava automatically detects device capabilities and adjusts features based on hard
 
 | Issue | Affected Devices | Solution |
 |-------|-----------------|----------|
-| WebView rendering issues | Some old devices | Switch to software rendering mode |
-| Inaccurate wake word detection | Devices with poor microphones | Speak closer to device |
+| WebView rendering issues | Some old devices | Switch to software rendering or GeckoView engine |
+| Inaccurate wake word detection | Devices with poor microphones | Speak closer to device, adjust sensitivity |
 | Overlay permission | Some custom ROMs | Manually grant in settings |
+| Bluetooth proxy limited | Low-end BLE chips | Compatibility mode, root recommended |
+| Background service killed | MIUI, EMUI, ColorOS | Disable battery optimization, see [FAQ](FAQ.md) |
 
 ---
 

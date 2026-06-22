@@ -48,6 +48,7 @@ This page collects common questions and solutions for using Ava.
 **Checklist:**
 - [ ] Microphone permission granted
 - [ ] Mute mode disabled
+- [ ] Voice Channel enabled
 - [ ] Device volume not muted
 - [ ] Wake word configured correctly
 
@@ -56,6 +57,7 @@ This page collects common questions and solutions for using Ava.
 2. Disable mute in Ava settings
 3. Press volume keys to increase volume
 4. Try different wake word
+5. Try different System Recording Mode
 
 ### Wake word recognition inaccurate
 
@@ -63,12 +65,20 @@ This page collects common questions and solutions for using Ava.
 1. Environment too noisy
 2. Pronunciation unclear
 3. Too far from device
+4. Sensitivity too low
 
 **Solutions:**
 1. Use in quiet environment
 2. Speak wake word clearly and slowly
 3. Move closer to device
-4. Try other wake words
+4. Increase wake word sensitivity
+5. Enable noise suppression
+6. Try other wake words
+
+### Wake word doesn't work during music playback
+
+1. Enable **Software echo cancellation** in Settings -> Voice Config
+2. This cancels Ava's own playback from the microphone input
 
 ### Speech recognition results incorrect
 
@@ -84,6 +94,31 @@ This is usually a Home Assistant issue:
 - [ ] HA TTS configured correctly
 - [ ] Ava volume not muted
 - [ ] Network connection normal
+
+---
+
+## Voice Messages & Calls Issues
+
+### Cannot find nearby Ava devices
+
+1. Ensure all devices are on the same LAN
+2. Check firewall settings
+3. Ensure Voice Messages is enabled on receiving devices
+4. Try restarting the service on both devices
+
+### Voice message not received
+
+1. Check if **Receive Voice Messages** is enabled on the target device
+2. Check network connection
+3. Check if the microphone is busy (voice assistant active)
+
+### Voice call doesn't connect
+
+1. Ensure both devices are on the same LAN
+2. Check if the target device has **Answer Incoming Calls** enabled
+3. The target device may not have answered within 1 minute
+
+See [Voice Messages & Calls](Voice-Messages-Calls.md) for details.
 
 ---
 
@@ -103,15 +138,19 @@ This is usually a Home Assistant issue:
 3. Set appropriate timeout
 4. Try built-in Xiaomi Wallpaper
 
-### Weather not showing
+### Floating windows not showing
 
 **Checklist:**
-- [ ] Weather enabled
-- [ ] City selected
-- [ ] Chinese city selected
-- [ ] Network connection normal
+- [ ] Overlay permission granted
+- [ ] Specific floating window enabled (Dream Clock, Simple Clock, etc.)
+- [ ] No other overlay blocking
 
-**Note:** Weather feature only supports Chinese cities.
+**Solutions:**
+1. Check overlay permission
+2. Enable specific floating window in Settings -> Extensions
+3. Try restarting service
+
+See [Floating Windows](Floating-Windows.md) for details.
 
 ### Notification scenes not showing
 
@@ -131,11 +170,22 @@ This is usually a Home Assistant issue:
 1. URL incorrect
 2. Network issue
 3. Rendering issue
+4. WebView outdated
 
 **Solutions:**
 1. Check if URL is accessible
 2. Check network connection
 3. Try switching render mode (hardware/software)
+4. Try switching to GeckoView engine
+5. Update system WebView
+
+See [Browser](Browser.md) for details.
+
+### Browser keyboard doesn't work
+
+1. This may be a WebView issue on certain devices
+2. Try switching to GeckoView engine
+3. Check if the system WebView is up to date
 
 ---
 
@@ -146,10 +196,10 @@ This is usually a Home Assistant issue:
 | Permission | Purpose | Required |
 |------------|---------|----------|
 | Microphone | Voice input | Yes |
-| Overlay | Display screensaver, notifications | Yes |
+| Overlay | Display screensaver, notifications, floating windows | Yes |
 | Foreground Service | Keep service running | Yes |
 | Camera | Photos and video | No |
-| Bluetooth | Presence detection | No |
+| Bluetooth | Presence detection and BLE proxy | No |
 | Location | Bluetooth scanning | No |
 
 ### How to grant overlay permission
@@ -159,11 +209,14 @@ This is usually a Home Assistant issue:
 3. Find **Permissions** or **Special permissions**
 4. Enable **Display over other apps** or **Overlay**
 
-### How to re-grant denied permissions
+### Shizuku not working
 
-1. Open phone **Settings**
-2. Go to **Apps** -> **Ava** -> **Permissions**
-3. Manually enable required permissions
+1. Ensure Shizuku is installed and running
+2. Enable via wireless debugging or ADB
+3. Go to Settings -> Permissions -> Shizuku Authorization
+4. Tap Authorize
+
+See [Permissions](Permissions.md) for detailed guide.
 
 ---
 
@@ -186,9 +239,10 @@ This is usually a Home Assistant issue:
 
 **Solutions:**
 1. Keep device charging
-2. Enable light sensor screen off
+2. Enable "Turn off in dark"
 3. Lower screen brightness
 4. Reduce background refresh frequency
+5. Use Balanced or Low Power Bluetooth scan
 
 ### App lagging
 
@@ -197,6 +251,7 @@ This is usually a Home Assistant issue:
 2. Clear app cache
 3. Reduce simultaneous features
 4. Check device storage space
+5. Enable Sendspin Optimization Mode for low-memory devices
 
 ---
 
@@ -205,7 +260,7 @@ This is usually a Home Assistant issue:
 ### How to update Ava
 
 **Auto update:**
-Ava checks for updates hourly and auto-downloads new versions.
+Ava checks for updates periodically and auto-downloads new versions.
 
 **Manual update:**
 1. Visit GitHub Releases
@@ -316,7 +371,17 @@ Most issues are permission-related, general solutions:
 **Solutions:**
 1. Update system WebView (via Play Store)
 2. Switch to software rendering mode
-3. Ava has built-in crash recovery, will auto-rebuild WebView
+3. Try GeckoView engine
+4. Ava has built-in crash recovery, will auto-rebuild WebView
+
+### GeckoView engine install failed
+
+1. Check device architecture (arm64-v8a or armeabi-v7a required)
+2. Check network connection
+3. Ensure overlay permission is granted
+4. Try again later if download fails
+
+See [Browser](Browser.md) for GeckoView details.
 
 ### Scenes not loading
 
@@ -335,30 +400,43 @@ Most issues are permission-related, general solutions:
 - [ ] Bluetooth permission granted
 - [ ] Location permission granted (Android requirement)
 - [ ] Bluetooth enabled
-- [ ] Device slots configured
+- [ ] Check capability tier in Settings -> Bluetooth
+
+See [Bluetooth](Bluetooth.md) for details.
+
+### Sendspin / Music Assistant sync issues
+
+1. Check Sendspin Sync Offset in Settings -> Extensions -> Media Player
+2. Try enabling Sendspin Optimization Mode for low-memory devices
+3. Check network connection between devices
+4. Ensure all devices use the same audio format
+
+See [Sendspin](Sendspin.md) for details.
+
+### Quick Entity panel not controlling entities
+
+1. Check if entity IDs are correct
+2. Check if entities exist in Home Assistant
+3. Check supported entity types: switch, button, light, sensor, binary_sensor, cover, climate, fan, input_boolean, input_number, input_select, input_text, scene, script, vacuum, water_heater, timer, camera
+
+See [Quick Entity](Quick-Entity.md) for details.
+
+### Mod Store not loading
+
+1. Check network connection
+2. Tap Refresh in Mod Store
+3. Check if mods are available for your device
+
+See [Mod Store](Mod-Store.md) for details.
 
 ---
 
-## About Open Source
+## How to report issues
 
-### Why is some code not open source
-
-Ava is a personal project, originally just for my own use. Code for features like Bluetooth proxy is not open source to prevent copying.
-
-All other feature code is available on GitHub.
-
-### Can I contribute code
-
-Pull Requests welcome. But honestly, few people contribute. This project isn't meant to please everyone - it was originally just for myself.
-
-### How to report issues
-
-1. Visit GitHub Issues
-2. Describe the problem
-3. Provide device info and logs
-4. Attach screenshots (if any)
-
-**GitHub Issues**: https://github.com/knoop7/Ava/issues
+1. Visit GitHub Issues: https://github.com/knoop7/Ava/issues
+2. Use the appropriate issue template (Bug Report, Feature Request, or Contribution)
+3. Provide device info, Android version, and Ava version
+4. Attach logs and screenshots if possible
 
 ---
 
@@ -378,14 +456,9 @@ Use ADB to view logs:
 adb logcat | grep -i ava
 ```
 
-### How to report issues
-
-1. Visit GitHub Issues
-2. Describe the problem
-3. Provide device info and logs
-4. Attach screenshots (if any)
-
-**GitHub Issues**: https://github.com/knoop7/Ava/issues
+Or use the in-app debug log:
+1. Go to **Settings** -> **Debug**
+2. Tap **Copy logs**
 
 ---
 

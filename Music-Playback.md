@@ -1,6 +1,6 @@
 # Music Playback
 
-Ava can serve as a Home Assistant media player, playing music and voice announcements.
+Ava can serve as a Home Assistant media player, playing music and voice announcements. It also supports Music Assistant integration via Sendspin for multi-room audio sync.
 
 ---
 
@@ -11,6 +11,7 @@ Ava supports the following audio features:
 - TTS voice announcements
 - Wake prompt sounds
 - Timer sounds
+- Music Assistant multi-room sync (via [Sendspin](Sendspin.md))
 
 ---
 
@@ -70,16 +71,18 @@ When playing music, Ava can display beautiful vinyl record style album covers.
 
 ### How to Enable
 
-1. Go to **Settings** → **Interaction**
-2. Turn on **Vinyl Record Cover** switch
+1. Go to **Settings** -> **Interaction**
+2. Find **Media Player**
+3. Turn on **Home Assistant Media Controls** or **Music Assistant Media Controls**
 
-### Cover Sources
+### HA Media Player Entity
 
-Ava automatically tries to get album covers:
+Set the Home Assistant media player entity ID for album art:
 
-1. **Media Metadata**: Extract from playing media
-2. **NetEase Music**: Auto-match NetEase covers
-3. **Custom Cover**: Set via service
+1. Go to **Settings** -> **Interaction** -> **Media Player**
+2. Find **Home Assistant Media Player**
+3. Enter entity ID, e.g. `media_player.xxx`
+4. Album art only works when album display is enabled
 
 ### Set Cover
 
@@ -134,26 +137,34 @@ data:
   is_volume_muted: true
 ```
 
-### In Ava Settings
-
-1. Go to **Settings** → **Interaction**
-2. Adjust **Volume** slider
-
 ---
 
 ## Conversation Subtitles
 
-Display text content of voice conversations.
-
-### Display Content
-
-- **Your speech**: Displayed at top of screen
-- **Ava's response**: Displayed at bottom of screen
+Display text content of voice conversations as a floating window.
 
 ### How to Enable
 
-1. Go to **Settings** → **Interaction**
-2. Turn on **Conversation Subtitles** switch
+1. Go to **Settings** -> **Interaction**
+2. Turn on **Floating Subtitle** switch
+
+---
+
+## Music Assistant Integration
+
+Ava supports [Music Assistant](https://music-assistant.io/) for multi-room audio sync via the Sendspin protocol. See [Sendspin](Sendspin.md) for detailed setup.
+
+### Settings
+
+| Setting | Description |
+|---------|-------------|
+| Music Assistant Media Controls | Show music controls during Music Assistant playback |
+| Sendspin Volume Control | Device Volume or Software Volume |
+| Sendspin Optimization Mode | Recommended for low-memory devices |
+| Sendspin Sync Offset | Fine-tune playback timing in milliseconds |
+| Sendspin Audio Format | Audio codec and quality |
+| Sendspin Device Name | Name shown on Music Assistant server |
+| Sync device volume | Keep all related media volumes aligned |
 
 ---
 
@@ -161,10 +172,10 @@ Display text content of voice conversations.
 
 | Setting | Location | Description | Default |
 |---------|----------|-------------|---------|
-| Volume | Interaction | Media playback volume | 80% |
-| Mute | Interaction | Mute switch | Off |
-| Vinyl Record Cover | Interaction | Show album cover | On |
-| Conversation Subtitles | Interaction | Show conversation text | Off |
+| HA Media Player | Interaction -> Media Player | Entity ID for album art | - |
+| HA Media Controls | Interaction -> Media Player | Show music controls | Off |
+| Music Assistant Media Controls | Interaction -> Media Player | Show MA music controls | Off |
+| Floating Subtitle | Interaction | Show conversation text | Off |
 
 ---
 
@@ -181,7 +192,7 @@ data:
   media_content_type: "music"
 ```
 
-### Pause
+### Pause / Resume / Stop
 
 ```yaml
 service: media_player.media_pause
@@ -189,15 +200,11 @@ target:
   entity_id: media_player.your_device_name
 ```
 
-### Resume
-
 ```yaml
 service: media_player.media_play
 target:
   entity_id: media_player.your_device_name
 ```
-
-### Stop
 
 ```yaml
 service: media_player.media_stop
@@ -228,15 +235,20 @@ data:
 
 ### Cover not showing?
 
-1. Check if Vinyl Record Cover is enabled
-2. Check network connection
-3. Try manually setting cover URL
+1. Check if Media Controls is enabled
+2. Check if HA Media Player entity ID is set correctly
+3. Check network connection
+4. Try manually setting cover URL
 
 ### Volume too low?
 
 1. Increase volume in Ava settings
 2. Increase device system volume
 3. Check if mute is enabled
+
+### Music out of sync with other rooms?
+
+See [Sendspin](Sendspin.md) for multi-room sync configuration. Adjust Sendspin Sync Offset in Settings -> Extensions -> Media Player.
 
 ---
 

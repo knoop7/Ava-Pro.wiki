@@ -8,7 +8,7 @@ This guide helps you quickly install and configure Ava.
 
 | Requirement | Description |
 |-------------|-------------|
-| Android Version | 7.0 (API 24) or higher |
+| Android Version | 5.0 (API 21) or higher |
 | Architecture | arm64-v8a or armeabi-v7a |
 | Home Assistant | Must be installed and running |
 | ESPHome Integration | Must be installed in HA |
@@ -23,6 +23,8 @@ This guide helps you quickly install and configure Ava.
 Download the latest version from GitHub Releases:
 - https://github.com/knoop7/Ava/releases
 
+Ava has a built-in auto-update feature. Once installed, it checks for updates periodically.
+
 ### Install
 
 1. Transfer APK file to your Android device
@@ -35,12 +37,12 @@ On first launch, Ava will request these permissions:
 
 | Permission | Purpose | Required |
 |------------|---------|----------|
-| Microphone | Voice input | ✅ Yes |
-| Overlay | Display screensaver, notifications, etc. | ✅ Yes |
-| Foreground Service | Keep service running | ✅ Yes |
-| Camera | Photos and video | ❌ Optional |
-| Bluetooth | Presence detection | ❌ Optional |
-| Location | Required for Bluetooth scanning | ❌ Optional |
+| Microphone | Voice input | Yes |
+| Overlay | Display screensaver, notifications, floating windows | Yes |
+| Foreground Service | Keep service running | Yes |
+| Camera | Photos and video | Optional |
+| Bluetooth | Presence detection and BLE proxy | Optional |
+| Location | Required for Bluetooth scanning | Optional |
 
 ---
 
@@ -49,7 +51,7 @@ On first launch, Ava will request these permissions:
 ### Install ESPHome Integration
 
 1. Open Home Assistant
-2. Go to **Settings** → **Devices & Services** → **Integrations**
+2. Go to **Settings** -> **Devices & Services** -> **Integrations**
 3. Click **+ Add Integration** in bottom right
 4. Search for **ESPHome**
 5. Click to install
@@ -57,7 +59,7 @@ On first launch, Ava will request these permissions:
 ### Discover Ava Device
 
 1. Launch Ava app
-2. Go to **Settings** → **Voice Satellite**
+2. Go to **Settings** -> **Voice Satellite**
 3. Tap **Start Service**
 4. Return to Home Assistant
 5. ESPHome integration will auto-discover Ava device
@@ -76,7 +78,7 @@ On first launch, Ava will request these permissions:
 
 ### In Home Assistant
 
-1. Go to **Settings** → **Voice Assistants**
+1. Go to **Settings** -> **Voice Assistants**
 2. Ensure voice assistant pipeline is configured
 3. Recommended setup:
    - Speech-to-Text: Whisper
@@ -85,13 +87,40 @@ On first launch, Ava will request these permissions:
 
 ### In Ava
 
-1. Go to **Settings** → **Voice Satellite**
+1. Go to **Settings** -> **Voice Satellite**
 2. Confirm status shows "Connected"
 3. Select your preferred wake word
+4. Choose wake word engine (microWakeWord or vsWakeWord)
 
 ---
 
-## Step 4: Test
+## Step 4: Optional Setup
+
+### Browser Display
+
+To show Home Assistant dashboards on Ava:
+
+1. Go to **Settings** -> **Browser**
+2. Enable **Browser Display**
+3. Enter your HA URL in **Remote Browser URL**
+4. Choose render engine: System WebView or GeckoView
+
+> **GeckoView** is recommended for old devices. It provides a modern browser engine for devices with outdated system WebView. Requires downloading the engine pack separately.
+
+### Permissions (Optional but Recommended)
+
+For features like screen control, display resolution, and intent execution, set up Shizuku:
+
+1. Install [Shizuku](https://github.com/RikkaApps/Shizuku) from GitHub
+2. Enable via wireless debugging or ADB
+3. Go to **Settings** -> **Permissions** -> **Shizuku Authorization**
+4. Tap **Authorize**
+
+See [Permissions](Permissions.md) for detailed guide.
+
+---
+
+## Step 5: Test
 
 ### Voice Test
 
@@ -121,6 +150,7 @@ On first launch, Ava will request these permissions:
 1. Check network stability
 2. Ensure Ava isn't being killed by system
 3. Disable battery optimization in settings
+4. See [FAQ](FAQ.md) for brand-specific solutions
 
 ### Voice recognition not working?
 
@@ -136,8 +166,12 @@ After setup is complete, you can:
 
 - [Configure Screensaver](Screensaver.md)
 - [Set up Notification Scenes](Notification-Scenes.md)
-- [Enable Weather Display](Weather-Display.md)
+- [Enable Floating Windows](Floating-Windows.md)
 - [Configure Camera](Camera.md)
+- [Set up Bluetooth Proxy](Bluetooth.md)
+- [Configure Voice Messages & Calls](Voice-Messages-Calls.md)
+- [Customize Quick Entity Panel](Quick-Entity.md)
+- [Set up Sendspin / Music Assistant](Sendspin.md)
 
 ---
 

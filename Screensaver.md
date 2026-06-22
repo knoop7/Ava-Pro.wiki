@@ -12,6 +12,7 @@ When the device is idle for a period of time, Ava automatically displays a scree
 - Xiaomi Wallpaper (recommended)
 - Web Screensaver
 - Image Screensaver
+- Simple Clock (floating window, see [Floating Windows](Floating-Windows.md))
 
 ---
 
@@ -43,7 +44,7 @@ Xiaomi Wallpaper is Ava's built-in beautiful screensaver, mimicking Xiaomi phone
 
 ### How to Enable
 
-1. Go to **Settings** → **Screensaver**
+1. Go to **Settings** -> **Screensaver**
 2. Turn on **Screensaver** switch
 3. Turn on **Xiaomi Wallpaper** switch
 4. Set **Timeout** (how long before screensaver shows)
@@ -62,19 +63,17 @@ Web screensaver can display any web content, such as weather, calendar, dashboar
 
 ### How to Set Up
 
-1. Go to **Settings** → **Screensaver**
+1. Go to **Settings** -> **Screensaver**
 2. Turn on **Screensaver** switch
 3. Turn off **Xiaomi Wallpaper** switch
 4. Enter web address in **Screensaver URL**
 5. Set **Timeout**
 
-### Recommended URLs
+> **Tip:** To use Home Assistant as screensaver, first enable Browser Display, enter your HA URL in Remote Browser URL and login to sync cookies, then the screensaver can auto-login to HA dashboard.
 
-| URL | Description |
-|-----|-------------|
-| file:///android_asset/xiaomi_wallpaper.html | Built-in Xiaomi Wallpaper |
-| http://your-ha:8123/lovelace/screensaver | HA screensaver dashboard |
-| https://www.bing.com | Bing homepage |
+### Show Screensaver URL in HA
+
+Enable **Show Screensaver URL** to expose the URL entity in Home Assistant.
 
 ---
 
@@ -101,6 +100,30 @@ data:
 
 ---
 
+## Clock Wallpaper
+
+### Wallpaper URL
+
+Load a remote wallpaper image behind the simple clock.
+
+1. Go to **Settings** -> **Screensaver**
+2. Enter **Clock Wallpaper URL** (direct image URL)
+3. Leave blank for plain black background
+
+### Wallpaper Refresh
+
+Reload the wallpaper at a set interval (in seconds). Default: 30 seconds.
+
+### Dual Pane Wallpaper
+
+Fetch the same wallpaper URL twice and show it in left/right split view. Useful for wide screens.
+
+### Dark Wallpaper Overlay
+
+Add a black translucent overlay above the wallpaper. When enabled, text shadow stays off for better readability.
+
+---
+
 ## Screensaver Controls
 
 ### Timeout
@@ -119,29 +142,29 @@ Set how long before screensaver shows when idle.
 
 Touch anywhere on screen to exit screensaver.
 
-### Light Sensor Screen Off
+### Turn Off in Dark
 
 When ambient light is very low (e.g., lights off at night), automatically turn off screen to save power.
 
 **How to Enable:**
-1. Go to **Settings** → **Screensaver**
-2. Turn on **Light Sensor Screen Off** switch
+1. Go to **Settings** -> **Screensaver**
+2. Turn on **Turn off in dark** switch
 
 **How It Works:**
-- Screen turns off when light below 2 lux
+- Screen turns off when light below threshold
 - Screen turns on when light restored
 
-### Proximity Sensor Wake
+### Proximity Wake
 
 When someone approaches the device, automatically wake the screen.
 
 **How to Enable:**
-1. Go to **Settings** → **Screensaver**
-2. Turn on **Proximity Sensor Wake** switch
+1. Go to **Settings** -> **Screensaver**
+2. Turn on **Proximity Wake** switch
 
-**How It Works:**
-- Uses device's proximity sensor
-- Wakes screen when object detected nearby
+### Background Pause
+
+Pause the screensaver when another app is in foreground. This prevents the screensaver from interfering with other apps.
 
 ---
 
@@ -149,12 +172,19 @@ When someone approaches the device, automatically wake the screen.
 
 | Setting | Location | Description | Default |
 |---------|----------|-------------|---------|
-| Screensaver | Screensaver | Enable/disable screensaver | Off |
+| Enable Screensaver | Screensaver | Enable/disable screensaver | Off |
 | Xiaomi Wallpaper | Screensaver | Use built-in Xiaomi Wallpaper | Off |
 | Screensaver URL | Screensaver | Custom web screensaver address | Empty |
+| Show Screensaver URL | Screensaver | Show URL entity in HA | Off |
+| Show in HA | Screensaver | Show screensaver control in HA | Off |
 | Timeout | Screensaver | How long before screensaver shows | 30s |
-| Light Sensor Screen Off | Screensaver | Auto screen off in dark | Off |
-| Proximity Sensor Wake | Screensaver | Auto wake when approached | Off |
+| Turn off in dark | Screensaver | Auto screen off in dark | Off |
+| Background Pause | Screensaver | Pause when another app is foreground | Off |
+| Proximity Wake | Screensaver | Auto wake when approached | Off |
+| Clock Wallpaper URL | Screensaver | Remote wallpaper behind clock | Empty |
+| Wallpaper Refresh | Screensaver | Reload interval in seconds | 30 |
+| Dual Pane Wallpaper | Screensaver | Split view for wide screens | Off |
+| Dark Wallpaper Overlay | Screensaver | Black translucent overlay | Off |
 
 ---
 
@@ -176,12 +206,12 @@ target:
   entity_id: switch.your_device_name_screensaver
 ```
 
-### Set Screensaver Image URL
+### Set Screensaver URL
 
 ```yaml
 service: text.set_value
 target:
-  entity_id: text.your_device_name_screensaver_image_url
+  entity_id: text.your_device_name_screensaver_url
 data:
   value: "http://example.com/image.jpg"
 ```
@@ -202,12 +232,20 @@ data:
 1. Check network connection
 2. Check if URL is accessible
 3. Try using built-in Xiaomi Wallpaper
+4. Try switching render mode
 
 ### Light sensor not working?
 
 1. Check if device has light sensor
 2. Make sure sensor isn't blocked
 3. Check permission settings
+
+### Wallpaper not loading?
+
+1. Check if Clock Wallpaper URL is a direct image URL
+2. Check network connection
+3. Check wallpaper refresh interval
+4. Try a different image URL
 
 ---
 
