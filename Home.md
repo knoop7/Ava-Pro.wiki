@@ -1,6 +1,10 @@
 # Ava Wiki
 
+Welcome to the Ava Pro documentation center! We're thrilled to have you here.
+
 **Ava Pro** is an Android voice assistant app based on the ESPHome protocol, turning your Android device into a smart voice satellite for Home Assistant. Compatible with **Android 5-16**.
+
+Whether you're setting up your first voice satellite or fine-tuning a multi-device smart home, you'll find everything you need right here. Let's get started!
 
 ---
 
