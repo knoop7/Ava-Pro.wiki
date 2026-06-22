@@ -727,4 +727,4 @@ This is usually a Home Assistant issue:
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

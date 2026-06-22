@@ -102,7 +102,7 @@ Rotating record cover displayed when playing music.
 2. Turn on **Home Assistant Media Controls** or **Music Assistant Media Controls**
 3. Set the HA Media Player entity ID for album art
 
-See [Music Playback](Music-Playback.md) for details.
+See [Music Playback](Music-Playback) for details.
 
 ---
 
@@ -172,7 +172,7 @@ Customize glow and ripple colors for each wake word:
 
 ## Quick Entity Panel
 
-A Stream Deck style entity quick control panel. See [Quick Entity](Quick-Entity.md) for details.
+A Stream Deck style entity quick control panel. See [Quick Entity](Quick-Entity) for details.
 
 ---
 
@@ -211,4 +211,4 @@ Only one clock should be enabled at a time. Disable one if both are showing.
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

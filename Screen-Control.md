@@ -61,7 +61,7 @@ Show screen toggle and screen lock entities in Home Assistant.
 
 ### Lock Screen Without Root
 
-Ava can lock the screen without root using Device Admin. See [Permissions](Permissions.md) for setup.
+Ava can lock the screen without root using Device Admin. See [Permissions](Permissions) for setup.
 
 ---
 
@@ -153,7 +153,7 @@ Auto-unlock the swipe lock (experimental).
 
 1. This requires WRITE_SECURE_SETTINGS permission
 2. Set up Shizuku (recommended) or ADB
-3. See [Permissions](Permissions.md) for setup guide
+3. See [Permissions](Permissions) for setup guide
 
 ### Force orientation not working?
 
@@ -163,4 +163,4 @@ Auto-unlock the swipe lock (experimental).
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

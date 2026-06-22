@@ -137,4 +137,4 @@ http://your-ha-ip:8123/music-assistant
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

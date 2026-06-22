@@ -118,7 +118,7 @@ This is usually a Home Assistant issue:
 2. Check if the target device has **Answer Incoming Calls** enabled
 3. The target device may not have answered within 1 minute
 
-See [Voice Messages & Calls](Voice-Messages-Calls.md) for details.
+See [Voice Messages & Calls](Voice-Messages-Calls) for details.
 
 ---
 
@@ -150,7 +150,7 @@ See [Voice Messages & Calls](Voice-Messages-Calls.md) for details.
 2. Enable specific floating window in Settings -> Extensions
 3. Try restarting service
 
-See [Floating Windows](Floating-Windows.md) for details.
+See [Floating Windows](Floating-Windows) for details.
 
 ### Notification scenes not showing
 
@@ -179,7 +179,7 @@ See [Floating Windows](Floating-Windows.md) for details.
 4. Try switching to GeckoView engine
 5. Update system WebView
 
-See [Browser](Browser.md) for details.
+See [Browser](Browser) for details.
 
 ### Browser keyboard doesn't work
 
@@ -216,7 +216,7 @@ See [Browser](Browser.md) for details.
 3. Go to Settings -> Permissions -> Shizuku Authorization
 4. Tap Authorize
 
-See [Permissions](Permissions.md) for detailed guide.
+See [Permissions](Permissions) for detailed guide.
 
 ---
 
@@ -381,7 +381,7 @@ Most issues are permission-related, general solutions:
 3. Ensure overlay permission is granted
 4. Try again later if download fails
 
-See [Browser](Browser.md) for GeckoView details.
+See [Browser](Browser) for GeckoView details.
 
 ### Scenes not loading
 
@@ -402,7 +402,7 @@ See [Browser](Browser.md) for GeckoView details.
 - [ ] Bluetooth enabled
 - [ ] Check capability tier in Settings -> Bluetooth
 
-See [Bluetooth](Bluetooth.md) for details.
+See [Bluetooth](Bluetooth) for details.
 
 ### Sendspin / Music Assistant sync issues
 
@@ -411,7 +411,7 @@ See [Bluetooth](Bluetooth.md) for details.
 3. Check network connection between devices
 4. Ensure all devices use the same audio format
 
-See [Sendspin](Sendspin.md) for details.
+See [Sendspin](Sendspin) for details.
 
 ### Quick Entity panel not controlling entities
 
@@ -419,7 +419,7 @@ See [Sendspin](Sendspin.md) for details.
 2. Check if entities exist in Home Assistant
 3. Check supported entity types: switch, button, light, sensor, binary_sensor, cover, climate, fan, input_boolean, input_number, input_select, input_text, scene, script, vacuum, water_heater, timer, camera
 
-See [Quick Entity](Quick-Entity.md) for details.
+See [Quick Entity](Quick-Entity) for details.
 
 ### Mod Store not loading
 
@@ -427,7 +427,7 @@ See [Quick Entity](Quick-Entity.md) for details.
 2. Tap Refresh in Mod Store
 3. Check if mods are available for your device
 
-See [Mod Store](Mod-Store.md) for details.
+See [Mod Store](Mod-Store) for details.
 
 ---
 
@@ -444,7 +444,7 @@ See [Mod Store](Mod-Store.md) for details.
 
 ### How to restart service
 
-1. Go to **Settings** -> **Voice Satellite**
+1. Go to **Settings** -> **Voice Config**
 2. Tap **Stop Service**
 3. Wait a few seconds
 4. Tap **Start Service**
@@ -462,4 +462,4 @@ Or use the in-app debug log:
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

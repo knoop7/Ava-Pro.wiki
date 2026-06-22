@@ -179,4 +179,4 @@ The voice assistant is active. Finish that first, then try again. The microphone
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

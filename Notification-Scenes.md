@@ -167,7 +167,7 @@ Ava includes a timer feature with alarm sound.
 When the timer alarm is ringing:
 - Say the stop word "Stop" (or "Ok Stop" with vs wake engine) to dismiss it
 - Tap the time on screen to dismiss
-- If recognition is unreliable while the alarm plays, enable Software echo cancellation in Voice Satellite settings
+- If recognition is unreliable while the alarm plays, enable Software echo cancellation in Voice Config settings
 
 Enable **Show Stop Alarm Button** to also show a Stop Alarm button in Home Assistant:
 
@@ -293,4 +293,4 @@ Notifications auto-hide after the configured duration. You can also:
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

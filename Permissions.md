@@ -116,7 +116,7 @@ adb devices
 ./provision.sh com.example.ava
 ```
 
-See [Mod Store](Mod-Store.md) for Meta Portal Support details.
+See [Mod Store](Mod-Store) for Meta Portal Support details.
 
 ---
 
@@ -164,4 +164,4 @@ On some devices, Device Admin cannot be granted through the UI. Use ADB-assisted
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

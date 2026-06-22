@@ -332,4 +332,4 @@ This keeps the Ava UI simple, but allows Home Assistant to replace the six visib
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

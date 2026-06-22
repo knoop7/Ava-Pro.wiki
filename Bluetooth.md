@@ -229,4 +229,4 @@ This is expected in compatibility mode. The device has limited BLE capabilities.
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

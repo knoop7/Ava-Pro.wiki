@@ -11,7 +11,7 @@ Ava supports the following audio features:
 - TTS voice announcements
 - Wake prompt sounds
 - Timer sounds
-- Music Assistant multi-room sync (via [Sendspin](Sendspin.md))
+- Music Assistant multi-room sync (via [Sendspin](Sendspin))
 
 ---
 
@@ -152,7 +152,7 @@ Display text content of voice conversations as a floating window.
 
 ## Music Assistant Integration
 
-Ava supports [Music Assistant](https://music-assistant.io/) for multi-room audio sync via the Sendspin protocol. See [Sendspin](Sendspin.md) for detailed setup.
+Ava supports [Music Assistant](https://music-assistant.io/) for multi-room audio sync via the Sendspin protocol. See [Sendspin](Sendspin) for detailed setup.
 
 ### Settings
 
@@ -248,8 +248,8 @@ data:
 
 ### Music out of sync with other rooms?
 
-See [Sendspin](Sendspin.md) for multi-room sync configuration. Adjust Sendspin Sync Offset in Settings -> Extensions -> Media Player.
+See [Sendspin](Sendspin) for multi-room sync configuration. Adjust Sendspin Sync Offset in Settings -> Extensions -> Media Player.
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

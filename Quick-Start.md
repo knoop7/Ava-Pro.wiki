@@ -59,7 +59,7 @@ On first launch, Ava will request these permissions:
 ### Discover Ava Device
 
 1. Launch Ava app
-2. Go to **Settings** -> **Voice Satellite**
+2. Go to **Settings** -> **Voice Config**
 3. Tap **Start Service**
 4. Return to Home Assistant
 5. ESPHome integration will auto-discover Ava device
@@ -87,7 +87,7 @@ On first launch, Ava will request these permissions:
 
 ### In Ava
 
-1. Go to **Settings** -> **Voice Satellite**
+1. Go to **Settings** -> **Voice Config**
 2. Confirm status shows "Connected"
 3. Select your preferred wake word
 4. Choose wake word engine (microWakeWord or vsWakeWord)
@@ -116,7 +116,7 @@ For features like screen control, display resolution, and intent execution, set 
 3. Go to **Settings** -> **Permissions** -> **Shizuku Authorization**
 4. Tap **Authorize**
 
-See [Permissions](Permissions.md) for detailed guide.
+See [Permissions](Permissions) for detailed guide.
 
 ---
 
@@ -150,7 +150,7 @@ See [Permissions](Permissions.md) for detailed guide.
 1. Check network stability
 2. Ensure Ava isn't being killed by system
 3. Disable battery optimization in settings
-4. See [FAQ](FAQ.md) for brand-specific solutions
+4. See [FAQ](FAQ) for brand-specific solutions
 
 ### Voice recognition not working?
 
@@ -164,15 +164,15 @@ See [Permissions](Permissions.md) for detailed guide.
 
 After setup is complete, you can:
 
-- [Configure Screensaver](Screensaver.md)
-- [Set up Notification Scenes](Notification-Scenes.md)
-- [Enable Floating Windows](Floating-Windows.md)
-- [Configure Camera](Camera.md)
-- [Set up Bluetooth Proxy](Bluetooth.md)
-- [Configure Voice Messages & Calls](Voice-Messages-Calls.md)
-- [Customize Quick Entity Panel](Quick-Entity.md)
-- [Set up Sendspin / Music Assistant](Sendspin.md)
+- [Configure Screensaver](Screensaver)
+- [Set up Notification Scenes](Notification-Scenes)
+- [Enable Floating Windows](Floating-Windows)
+- [Configure Camera](Camera)
+- [Set up Bluetooth Proxy](Bluetooth)
+- [Configure Voice Messages & Calls](Voice-Messages-Calls)
+- [Customize Quick Entity Panel](Quick-Entity)
+- [Set up Sendspin / Music Assistant](Sendspin)
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

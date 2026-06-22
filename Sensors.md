@@ -141,7 +141,7 @@ Go to **Settings** -> **Device Controls** -> **Diagnostic Sensors**
 
 Go to **Settings** -> **Device Controls** -> **Android Intent Executor**
 
-Remote intent execution via Home Assistant. See [Intent Launcher](Intent-Launcher.md) for detailed guide.
+Remote intent execution via Home Assistant. See [Intent Launcher](Intent-Launcher) for detailed guide.
 
 ---
 
@@ -195,4 +195,4 @@ If device lacks a sensor, the corresponding entity will not be created.
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

@@ -12,7 +12,7 @@ When the device is idle for a period of time, Ava automatically displays a scree
 - Xiaomi Wallpaper (recommended)
 - Web Screensaver
 - Image Screensaver
-- Simple Clock (floating window, see [Floating Windows](Floating-Windows.md))
+- Simple Clock (floating window, see [Floating Windows](Floating-Windows))
 
 ---
 
@@ -249,4 +249,4 @@ data:
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*

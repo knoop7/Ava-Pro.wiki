@@ -89,7 +89,7 @@ Ava works without root, but some features benefit from elevated permissions:
 | Root | Full system access | Boot scripts, screen control, reboot, background protection |
 | Device Admin | Lock screen without root | Screen lock control |
 
-See [Permissions](Permissions.md) for detailed setup guide.
+See [Permissions](Permissions) for detailed setup guide.
 
 ---
 
@@ -137,8 +137,8 @@ Ava automatically detects device capabilities and adjusts features based on hard
 | Inaccurate wake word detection | Devices with poor microphones | Speak closer to device, adjust sensitivity |
 | Overlay permission | Some custom ROMs | Manually grant in settings |
 | Bluetooth proxy limited | Low-end BLE chips | Compatibility mode, root recommended |
-| Background service killed | MIUI, EMUI, ColorOS | Disable battery optimization, see [FAQ](FAQ.md) |
+| Background service killed | MIUI, EMUI, ColorOS | Disable battery optimization, see [FAQ](FAQ) |
 
 ---
 
-*Back to [Home](Home.md)*
+*Back to [Home](Home)*
