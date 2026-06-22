@@ -44,6 +44,7 @@ Add these when you want extra capabilities.
 For power users. Tuning, permissions, troubleshooting.
 
 - **[Permissions](Permissions)** — Shizuku, Root, Device Admin, ADB permission grants
+- **[Privacy](Privacy)** — Telemetry, Android overlay security model, how to opt out
 - **[FAQ](FAQ)** — Troubleshooting: connection, voice, display, brand-specific issues
 
 ---
