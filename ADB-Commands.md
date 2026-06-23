@@ -4,9 +4,75 @@ Ava exposes a set of ADB-controllable broadcast actions and shell commands for h
 
 ---
 
+## Recommended ADB Tools
+
+The raw `adb` command line works, but a GUI makes kiosk management far easier. These are the tools we recommend.
+
+### AYA (Primary Recommendation)
+
+[AYA](https://github.com/liriliri/aya) is an open-source cross-platform desktop app that wraps ADB in a clean GUI. Windows, macOS, and Linux are all supported.
+
+- Screen mirror and remote control
+- File explorer (push/pull without typing paths)
+- Application manager (install/uninstall/grant permissions)
+- Process monitor
+- Layout inspector
+- CPU, memory, and FPS monitor
+- Logcat viewer with filtering
+- Interactive shell
+
+For Ava kiosk deployments, AYA is the fastest way to:
+- Watch `logcat` while testing voice wake
+- Push config files without `adb push` syntax
+- Grant permissions visually
+- Mirror the screen to verify overlay rendering
+
+Download: [github.com/liriliri/aya/releases](https://github.com/liriliri/aya/releases)
+
+### scrcpy
+
+[scrcpy](https://github.com/Genymobile/scrcpy) is a lightweight screen mirroring tool. No GUI chrome, just the device screen in a window with low latency. Use it when you only need to see and interact with the device screen.
+
+- Minimal resource usage
+- Audio forwarding (Android 11+)
+- Recording
+- Copy-paste
+- Physical keyboard injection
+
+```bash
+# macOS
+brew install scrcpy
+
+# Linux
+apt install scrcpy
+
+# Windows: download from GitHub releases
+```
+
+### QtScrcpy
+
+[QtScrcpy](https://github.com/barry-ran/QtScrcpy) is a Qt-based GUI fork of scrcpy with extra features for batch device management.
+
+- Multi-device simultaneous control
+- Group management
+- Screenshot and recording
+- Custom keymapping
+
+Useful when managing multiple Ava devices on a desk for testing.
+
+### Built-in ADB
+
+If you prefer the terminal, the Android SDK Platform Tools include `adb` and `fastboot`. This is what the rest of this page uses.
+
+- macOS: `brew install --cask android-platform-tools`
+- Linux: `apt install adb` or `pacman -S android-tools`
+- Windows: download from [developer.android.com](https://developer.android.com/tools/releases/platform-tools)
+
+---
+
 ## Prerequisites
 
-- ADB installed on your computer (`adb` command available)
+- ADB installed on your computer (`adb` command available), or one of the GUI tools above
 - Device connected via USB or network ADB
 - USB debugging enabled on the device
 - Ava installed and the package name known (default: `com.example.ava`)
