@@ -16,101 +16,93 @@ The browser is a full-screen overlay that can display any web content on top of 
 
 ---
 
-## Ava Browser vs Other Kiosk Browsers
+## Comparison with Other Kiosk Browsers
 
-Ava's browser is not a standalone kiosk browser app. It is a **Service-based overlay renderer** that runs inside the same process as the voice satellite, using `SYSTEM_ALERT_WINDOW` to draw web content on top of any Android UI. This architectural difference has significant implications.
+Ava's browser takes a different architectural approach from standalone kiosk browsers like [Fully Kiosk Browser](https://www.fully-kiosk.com/) and [WallPanel](https://github.com/TheTimeWalker/wallpanel-android). They are designed for different scenarios and can complement each other.
 
-### Architecture Comparison
+### Architectural Differences
 
 | Aspect | Ava | Fully Kiosk | WallPanel |
 |--------|-----|-------------|-----------|
 | **Rendering layer** | `SYSTEM_ALERT_WINDOW` overlay (Service) | Full-screen Activity | Full-screen Activity |
 | **Process model** | Runs inside voice satellite process | Standalone process | Standalone process |
-| **Coexistence with voice** | Native, same process | Separate app, no voice | Separate app, no voice |
-| **Overlay z-order control** | `OverlayZOrderCoordinator` manages all overlays | N/A (single layer) | N/A (single layer) |
-| **Lifecycle** | Persists across app backgrounding, hide/show without destroying renderer | Activity lifecycle, renderer destroyed on background | Activity lifecycle |
-| **Communication with HA** | ESPHome protocol (native, binary, encrypted) | REST API (HTTP polling) | MQTT or HTTP |
-| **Latency** | Sub-100ms (persistent TCP + protobuf) | 1-5s (HTTP polling interval) | 1-5s (MQTT/HTTP polling) |
+| **Voice integration** | Native, same process | Separate app | Separate app |
+| **Overlay layers** | Multi-layer, `OverlayZOrderCoordinator` manages z-order | Single layer | Single layer |
+| **Lifecycle** | Hide/show without destroying renderer | Activity lifecycle | Activity lifecycle |
+| **HA communication** | ESPHome protocol (persistent TCP + protobuf) | REST API (HTTP polling) | MQTT or HTTP |
+| **Latency** | Sub-100ms (push) | 1-5s (poll) | 1-5s (poll) |
 
-### Why Ava's Architecture is Better for HA Dashboards
+### Different Design Goals
 
-#### 1. Overlay vs Activity
+**Fully Kiosk** is a mature general-purpose kiosk browser. It excels at:
+- App lockdown and MDM features (restrict apps, disable settings, kiosk mode)
+- Motion detection and camera-based wake
+- Multi-device fleet management with volume licensing
+- Simple install-and-go setup
 
-Fully Kiosk and WallPanel use a full-screen **Activity** as their rendering surface. This means:
+**WallPanel** was a community-driven kiosk browser with MQTT/HTTP control. It has been archived since May 2025 and is no longer maintained.
 
-- The browser **takes over the entire screen**. No other UI can coexist.
-- Backgrounding the app **destroys the WebView renderer**. Returning requires a full page reload.
-- Switching between browser and other features requires **app switching**, not layer switching.
+**Ava** is a voice satellite first, with a browser as one of its overlay layers. It is designed for the HA-native wall panel scenario where voice, dashboard, notifications, and floating widgets coexist on one device.
 
-Ava uses `WindowManager.addView()` with `TYPE_APPLICATION_OVERLAY` inside a `Service`. This means:
+### Overlay vs Activity
 
-- The browser is **a layer**, not the whole screen. Notification scenes, floating windows, and the wake ripple can appear **on top of** the browser without destroying it.
-- Hiding the browser **does not destroy the renderer**. The WebView stays alive in the background. Showing it again is instant, no page reload.
-- The voice satellite, browser, notification overlay, and floating windows all run in **one process** with coordinated z-order. No IPC, no app switching.
+Fully Kiosk and WallPanel use a full-screen **Activity**. The browser owns the entire screen, and backgrounding destroys the renderer.
 
-#### 2. ESPHome Protocol vs REST/MQTT Polling
+Ava uses `WindowManager.addView()` with `TYPE_APPLICATION_OVERLAY` inside a `Service`. The browser is one layer among many. Hiding it does not destroy the renderer, and other overlays (notification scenes, floating clock, weather, Quick Entity) can appear on top without reloading the page.
 
-Fully Kiosk communicates with HA via a **REST API**. HA polls the device every 30 seconds by default. Commands from HA to the device are also polled, adding latency.
+This is not inherently better or worse, it is a trade-off:
+- **Activity approach** (Fully Kiosk): Simpler, more isolated, better for pure kiosk lockdown
+- **Overlay approach** (Ava): Enables multi-layer coexistence, better for integrated HA panels with voice and notifications
 
-WallPanel uses **MQTT or HTTP**, both polling-based.
+### Communication Protocol
 
-Ava uses the **ESPHome protocol** over a persistent TCP connection with protobuf encoding:
+| Feature | Ava (ESPHome) | Fully Kiosk (REST) | WallPanel (MQTT/HTTP) |
+|---------|---------------|---------------------|------------------------|
+| **State push** | Real-time, persistent TCP | Polled every 30s | Polled every 5-30s |
+| **Command execution** | Milliseconds | Seconds (poll interval) | Seconds (poll interval) |
+| **Encoding** | Protobuf (binary, compact) | JSON | JSON |
+| **Encryption** | Native API encryption | Typically plaintext LAN | Typically plaintext LAN |
+| **HA integration** | One ESPHome device, all entities | Separate integration + password | Separate MQTT discovery |
 
-- **Real-time push**: HA pushes state changes to Ava instantly. No polling delay.
-- **Real-time commands**: HA sends browser commands (reload, eval JS, navigate) and they execute in milliseconds.
-- **Binary protocol**: Protobuf is compact and fast. No JSON parsing overhead.
-- **Encrypted**: The ESPHome native API supports encryption. REST and MQTT are typically plaintext on LAN.
-- **Single integration**: Ava appears as one ESPHome device in HA with all entities (browser, sensors, switches, media player) in one place. Fully Kiosk requires a separate integration setup with IP and password.
+Ava uses ESPHome because it is a voice satellite, the ESPHome protocol is required for voice anyway. The browser control rides on the same persistent connection. Fully Kiosk and WallPanel use REST/MQTT because they are standalone apps without a voice protocol requirement.
 
-#### 3. Dual Engine Strategy
+### Dual Engine Strategy
 
 | Feature | Ava | Fully Kiosk | WallPanel |
 |---------|-----|-------------|-----------|
-| **Default engine** | System WebView (Chromium) | System WebView | System WebView |
+| **Default engine** | System WebView | System WebView | System WebView |
 | **Fallback engine** | GeckoView pack (separate APK) | None | None |
-| **Old device support** | Install Gecko pack for modern engine | Stuck with old WebView | Stuck with old WebView |
-| **Engine update** | Update Gecko pack independently | Update via Play Store (may not work on old devices) | Update via Play Store |
+| **Old device support** | Install Gecko pack for modern engine | Depends on system WebView | Depends on system WebView |
 
-On Android 5-7 devices, the system WebView is often outdated or cannot be updated (no Play Services). Fully Kiosk and WallPanel have no solution for this, their dashboards may fail to render modern CSS/JS.
+On Android 5-7 devices without Play Services, the system WebView may be outdated. Ava offers an optional GeckoView engine pack that bundles a modern Gecko engine, updated independently. This is a complementary feature for old hardware, not a replacement for system WebView on newer devices.
 
-Ava solves this with a **separate GeckoView engine pack** (`com.example.ava.gecko`). The Gecko engine is bundled in the pack and updated independently of the system. On Android 7 kiosk devices, Ava automatically grants the Gecko pack overlay permission and adds it to the vendor kill-list via root/Shizuku.
-
-#### 4. Dark Mode Sync
+### Dark Mode Sync
 
 | Feature | Ava | Fully Kiosk | WallPanel |
 |---------|-----|-------------|-----------|
-| **HA theme to browser** | Bidirectional, real-time via JS bridge | One-way (HA CSS media query) | One-way (HA CSS media query) |
-| **Browser theme to HA** | Yes, pushes dark mode state back to HA | No | No |
+| **Direction** | Bidirectional (HA <-> browser) | One-way (system -> browser) | One-way (system -> browser) |
+| **Mechanism** | JS bridge + `themes_updated` subscription | CSS media query | CSS media query |
 | **Feedback loop prevention** | 2-second debounce with suppression flags | N/A | N/A |
-| **Theme override** | Ava can override HA theme or follow it | Follows system only | Follows system only |
 
-Ava injects 313 lines of JavaScript (`BrowserDarkModeScripts.kt`) that:
-- Reads `ha.hass.themes.darkMode` from the HA frontend
-- Subscribes to `themes_updated` events
-- Applies the theme to `document.documentElement` CSS variables
-- Pushes theme changes back to Ava's native `DarkModeManager`
-- Ava then syncs to HA's `browser_display` entity
+Ava's bidirectional sync exists because it runs inside the voice satellite process and can push theme changes back to HA. Standalone kiosk browsers communicate via polling and typically follow the system dark mode setting.
 
-This is a **true bidirectional sync**. Change the theme in HA, the browser follows instantly. Change it in Ava, HA follows. Fully Kiosk and WallPanel can only follow the system dark mode setting.
-
-#### 5. Remote Command Execution
+### Remote Commands
 
 | Command | Ava | Fully Kiosk | WallPanel |
 |---------|-----|-------------|-----------|
-| **Navigate to URL** | Yes (text entity, instant) | Yes (REST, polled) | Yes (MQTT/HTTP, polled) |
+| **Navigate to URL** | Yes (instant) | Yes (polled) | Yes (polled) |
 | **Reload page** | Yes (instant) | Yes (polled) | Yes (polled) |
-| **Execute JS** | Yes (instant, `eval` command) | No | No |
+| **Execute JS** | Yes (`eval` command) | No | No |
 | **Clear cache** | Yes (instant) | Yes (polled) | Yes (polled) |
 | **Set brightness** | Yes (instant) | Yes (polled) | Yes (polled) |
 | **Set volume** | Yes (instant) | Yes (polled) | Yes (polled) |
-| **Fill form field** | Yes (instant, `fillInput` with CSS selector) | No | No |
-| **Extract page content** | Yes (instant, Readability.js) | No | No |
-| **Show/hide browser** | Yes (switch entity, instant, no reload) | Yes (brings app to foreground, reloads) | Yes (MQTT, reloads) |
+| **Fill form field** | Yes (`fillInput` with CSS selector) | No | No |
+| **Extract page content** | Yes (Readability.js) | No | No |
+| **Show/hide browser** | Yes (no reload) | Yes (reloads on return) | Yes (reloads on return) |
 
-The `eval` command is particularly powerful. You can inject any JavaScript into the dashboard from HA:
+The `eval` command allows injecting JavaScript from HA:
 
 ```yaml
-# Inject a cherry blossom animation
 service: text.set_value
 target:
   entity_id: text.your_device_name_browser_command
@@ -118,51 +110,34 @@ data:
   value: '{"eval": "document.body.style.animation = ..."}'
 ```
 
-Fully Kiosk and WallPanel cannot execute JavaScript on the page. You are limited to the commands they hardcoded.
+### Overlay Coexistence
 
-#### 6. URL Sync Back to HA
+Ava can simultaneously display multiple overlay layers on one device:
 
-| Feature | Ava | Fully Kiosk | WallPanel |
-|---------|-----|-------------|-----------|
-| **Sync current URL to HA** | Yes, automatic via `browser_display` entity | Yes, via REST sensor (polled) | Yes, via MQTT (polled) |
-| **Latency** | Instant (push) | 30s (poll) | 5-30s (poll) |
-| **URL normalization** | Handles localhost, .local, IP addresses | None | None |
+| Layer | Can coexist with browser? |
+|-------|---------------------------|
+| Browser (WebView) | Base layer |
+| Notification scene | Yes, appears on top |
+| Floating clock | Yes, appears on top |
+| Vinyl cover | Yes, appears on top |
+| Weather overlay | Yes, appears on top |
+| Quick Entity panel | Yes, appears on top |
+| Wake ripple | Yes, appears on top |
+| Screensaver (web/image) | Yes, replaces browser view |
 
-Ava normalizes URLs before syncing (adds `http://` for localhost/.local/IP, `https://` for everything else) to avoid HA storing broken URLs.
+Standalone kiosk browsers display one layer. For a clock overlay or notification popup, you would need a separate app. Ava's `OverlayZOrderCoordinator` manages all layers in one process.
 
-#### 7. Overlay Coexistence
-
-This is where Ava's architecture truly shines. On a single device, Ava can simultaneously display:
-
-| Layer | Z-Order | Can coexist with browser? |
-|-------|---------|---------------------------|
-| Browser (WebView) | Base overlay | Yes (it is the base) |
-| Notification scene | Above browser | Yes, appears on top |
-| Floating clock | Above browser | Yes, appears on top |
-| Vinyl cover | Above browser | Yes, appears on top |
-| Weather overlay | Above browser | Yes, appears on top |
-| Quick Entity panel | Above browser | Yes, appears on top |
-| Wake ripple | Above browser | Yes, appears on top |
-| Screensaver (web/image) | Above browser | Yes, replaces browser view |
-
-With Fully Kiosk or WallPanel, you get **one layer**. If you want a clock overlay, you need a separate app. If you want a notification popup, you need a separate app. Each app switch destroys and reloads the browser.
-
-Ava's `OverlayZOrderCoordinator` manages all overlay layers in one process. When a notification scene appears, it slides in on top of the browser. When it dismisses, the browser is still there, unchanged, no reload.
-
-#### 8. Screensaver Architecture
+### Screensaver
 
 | Feature | Ava | Fully Kiosk | WallPanel |
 |---------|-----|-------------|-----------|
-| **Screensaver type** | Web page, image, Xiaomi wallpaper, clock | Image, clock | Image, clock |
-| **Web screensaver** | Yes, separate `ScreensaverWebViewService` | No | No |
-| **Health monitoring** | 15s load timeout, auto-recovery, 45min preventive refresh | None | None |
-| **Video compatibility** | Patches `HTMLVideoElement.play()` for AbortError recovery | N/A | N/A |
-| **Renderer priority** | `IMPORTANT` when visible, `BOUND` when hidden | N/A | N/A |
-| **Proximity wake** | Yes (via proximity sensor) | Motion detection | Motion/face detection |
+| **Types** | Web page, image, Xiaomi wallpaper, clock | Image, clock | Image, clock |
+| **Web page screensaver** | Yes, separate `ScreensaverWebViewService` | No | No |
+| **Health monitoring** | 15s timeout, auto-recovery, 45min refresh | None | None |
+| **Video compatibility** | Patches `HTMLVideoElement.play()` for AbortError | N/A | N/A |
+| **Wake methods** | Proximity sensor | Motion detection | Motion/face detection |
 
-Ava's screensaver can display **any web page** (e.g., a live clock widget, an animated wallpaper, a weather widget) with automatic crash recovery and video playback support. Fully Kiosk and WallPanel only support static images or basic clocks.
-
-#### 9. Tampermonkey / Userscripts
+### Tampermonkey / Userscripts
 
 | Feature | Ava | Fully Kiosk | WallPanel |
 |---------|-----|-------------|-----------|
@@ -172,27 +147,24 @@ Ava's screensaver can display **any web page** (e.g., a live clock widget, an an
 | **GM_addStyle** | Yes | N/A | N/A |
 | **GM_getValue/GM_setValue** | Yes (persistent) | N/A | N/A |
 
-Ava includes a full userscript manager based on [Android-WebMonkey](https://github.com/warren-bank/Android-WebMonkey). You can install scripts from GreasyFork directly, or paste a URL. This allows custom CSS/JS injection for any dashboard without modifying HA configuration.
+Ava includes a userscript manager based on [Android-WebMonkey](https://github.com/warren-bank/Android-WebMonkey) for custom CSS/JS injection without modifying HA configuration.
 
-### Summary
+### Complementary Use Cases
 
-| Criterion | Winner |
-|-----------|--------|
-| **HA integration depth** | Ava (ESPHome native, instant push) |
-| **Rendering on old devices** | Ava (GeckoView pack) |
-| **Overlay coexistence** | Ava (multi-layer, one process) |
-| **Dark mode sync** | Ava (bidirectional) |
-| **Remote JS execution** | Ava (eval command) |
-| **Userscript support** | Ava (Tampermonkey) |
-| **Screensaver flexibility** | Ava (web page with recovery) |
-| **Maintenance** | Ava (active) vs WallPanel (dead) |
-| **Simplicity of setup** | Fully Kiosk (install and go) |
-| **MDM features** | Fully Kiosk (kiosk lockdown, app management) |
-| **Motion detection** | Fully Kiosk / WallPanel (built-in) |
+Ava and Fully Kiosk serve different needs and can even be used together:
 
-Ava is built for the **HA-native kiosk** use case: a wall tablet that shows a dashboard, listens for voice commands, displays notification scenes, and syncs everything in real-time. Fully Kiosk is a general-purpose kiosk browser with broader MDM features but no voice, no overlays, no userscripts, and no real-time protocol. WallPanel is unmaintained.
+| Scenario | Recommended |
+|----------|-------------|
+| **HA wall panel with voice + dashboard + notifications** | Ava |
+| **Pure kiosk lockdown (restrict apps, disable settings)** | Fully Kiosk |
+| **Multi-device fleet management** | Fully Kiosk (volume licensing) |
+| **Old Android 5-7 device with outdated WebView** | Ava (GeckoView pack) |
+| **Dashboard with floating clock, weather, notification overlays** | Ava |
+| **Digital signage with motion detection wake** | Fully Kiosk |
+| **HA-integrated dashboard with real-time control** | Ava |
+| **Simple install-and-go kiosk** | Fully Kiosk |
 
-If you need pure kiosk lockdown (restrict apps, disable settings, manage multiple device types), Fully Kiosk is more mature in that area. If you need a HA-integrated dashboard display with voice, notifications, and real-time control, Ava is the better choice.
+If you already have Fully Kiosk deployed and want to add voice control and notification scenes, you can run Ava alongside it. Ava's overlay browser can display on top of Fully Kiosk, or you can use Fully Kiosk as the lockdown layer and Ava as the voice/notification layer.
 
 ---
 
