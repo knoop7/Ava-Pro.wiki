@@ -35,7 +35,9 @@ Add these when you want extra capabilities.
 - **[Camera](Camera)** — Snapshot/video, face detection, gender detection
 - **[Screen Control](Screen-Control)** — Brightness sync, force orientation, display resolution
 - **[Intent Launcher](Intent-Launcher)** — Remote Android intent execution from HA
+- **[ADB Commands](ADB-Commands)** — Broadcast actions, shell commands, provisioning scripts, kiosk setup
 - **[Mod Store](Mod-Store)** — Extension modules, install/enable/update/uninstall
+
 
 ---
 
