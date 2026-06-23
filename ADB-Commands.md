@@ -1,0 +1,572 @@
+# ADB Commands
+
+Ava exposes a set of ADB-controllable broadcast actions and shell commands for headless setup, automation, and remote control. These are useful for kiosk deployments, batch provisioning, and integrating Ava into existing device management workflows.
+
+---
+
+## Prerequisites
+
+- ADB installed on your computer (`adb` command available)
+- Device connected via USB or network ADB
+- USB debugging enabled on the device
+- Ava installed and the package name known (default: `com.example.ava`)
+
+### Verify Connection
+
+```bash
+adb devices
+```
+
+You should see your device listed. If not, check USB debugging is enabled in Developer Options.
+
+### Find Your Package Name
+
+If you installed a custom build, the package name may differ. Find it:
+
+```bash
+adb shell pm list packages | grep ava
+```
+
+The rest of this page uses `com.example.ava` as the default. Replace it with your actual package name if different.
+
+---
+
+## Voice Control Commands
+
+These trigger voice actions remotely via ADB broadcast. The receiver is exported, so no root or Shizuku is needed.
+
+### Manual Wake
+
+Trigger a wake event as if the user said the wake word:
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_WAKE
+```
+
+### Stop Voice Session
+
+Stop the current voice session (equivalent to saying "stop"):
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_STOP
+```
+
+### Toggle Microphone Mute
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_TOGGLE_MIC
+```
+
+### Mute Microphone
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_MUTE_MIC
+```
+
+### Unmute Microphone
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_UNMUTE_MIC
+```
+
+---
+
+## Service Control Commands
+
+### Start Voice Satellite Service
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_START_SERVICE
+```
+
+### Stop Voice Satellite Service
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_STOP_SERVICE
+```
+
+### Start Service Directly (Root)
+
+If you have root, you can start the service directly without the broadcast receiver:
+
+```bash
+adb shell su -c "am startservice -n com.example.ava/com.example.ava.services.VoiceSatelliteService"
+```
+
+---
+
+## Permission Grant Commands
+
+These broadcast actions trigger Ava to attempt granting itself permissions via Shizuku or root. They require either Shizuku or root to be active on the device.
+
+### Grant Record Audio (Microphone)
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_RECORD_AUDIO
+```
+
+Equivalent direct ADB command:
+```bash
+adb shell pm grant com.example.ava android.permission.RECORD_AUDIO
+```
+
+### Grant Camera
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_CAMERA
+```
+
+Equivalent direct ADB command:
+```bash
+adb shell pm grant com.example.ava android.permission.CAMERA
+```
+
+### Grant Location (GPS)
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_LOCATION
+```
+
+Equivalent direct ADB commands:
+```bash
+adb shell pm grant com.example.ava android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant com.example.ava android.permission.ACCESS_COARSE_LOCATION
+adb shell settings put secure location_mode 3
+adb shell settings put secure location_providers_allowed +gps,network
+```
+
+### Grant Bluetooth
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_BLUETOOTH
+```
+
+Equivalent direct ADB commands:
+```bash
+adb shell pm grant com.example.ava android.permission.BLUETOOTH_SCAN
+adb shell pm grant com.example.ava android.permission.BLUETOOTH_CONNECT
+adb shell pm grant com.example.ava android.permission.BLUETOOTH_ADVERTISE
+adb shell pm grant com.example.ava android.permission.ACCESS_COARSE_LOCATION
+adb shell pm grant com.example.ava android.permission.ACCESS_FINE_LOCATION
+adb shell settings put secure location_mode 3
+```
+
+### Grant Notifications (Android 13+)
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_NOTIFICATIONS
+```
+
+Equivalent direct ADB command:
+```bash
+adb shell pm grant com.example.ava android.permission.POST_NOTIFICATIONS
+```
+
+### Grant Overlay (Floating Windows)
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_OVERLAY
+```
+
+Equivalent direct ADB command:
+```bash
+adb shell appops set com.example.ava SYSTEM_ALERT_WINDOW allow
+```
+
+### Grant Write Settings
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_WRITE_SETTINGS
+```
+
+Equivalent direct ADB command:
+```bash
+adb shell appops set com.example.ava WRITE_SETTINGS allow
+```
+
+### Grant Secure Settings
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_SECURE_SETTINGS
+```
+
+Equivalent direct ADB command:
+```bash
+adb shell pm grant com.example.ava android.permission.WRITE_SECURE_SETTINGS
+```
+
+### Grant Install Packages
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_GRANT_INSTALL_PACKAGES
+```
+
+Equivalent direct ADB command:
+```bash
+adb shell appops set com.example.ava REQUEST_INSTALL_PACKAGES allow
+```
+
+### Activate Device Admin
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_ACTIVATE_DEVICE_ADMIN
+```
+
+---
+
+## All Permissions in One Script
+
+For headless kiosk provisioning, run all permission grants at once via direct ADB commands (no root needed for standard permissions, root/Shizuku needed for appops):
+
+```bash
+#!/bin/bash
+PKG=com.example.ava
+
+# Standard permissions (no root needed)
+adb shell pm grant $PKG android.permission.RECORD_AUDIO
+adb shell pm grant $PKG android.permission.CAMERA
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+
+# AppOps (needs root or Shizuku)
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+adb shell appops set $PKG WRITE_SETTINGS allow
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
+
+# Secure settings (needs root or Shizuku or ADB)
+adb shell pm grant $PKG android.permission.WRITE_SECURE_SETTINGS
+
+# Bluetooth (Android 12+)
+adb shell pm grant $PKG android.permission.BLUETOOTH_SCAN
+adb shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
+adb shell pm grant $PKG android.permission.BLUETOOTH_ADVERTISE
+
+# Location mode
+adb shell settings put secure location_mode 3
+adb shell settings put secure location_providers_allowed +gps,network
+
+# Battery optimization whitelist (needs root or Shizuku)
+adb shell dumpsys deviceidle whitelist +$PKG
+
+echo "All permissions granted for $PKG"
+```
+
+---
+
+## Screen Control Commands
+
+These are used internally by Ava when root or Shizuku is available. You can also run them directly via ADB.
+
+### Power On Screen (Keycode 26 = POWER)
+
+```bash
+adb shell input keyevent 26
+```
+
+### Power Off Screen (Keycode 223 = SLEEP)
+
+```bash
+adb shell input keyevent 223
+```
+
+### Wake Screen (Keycode 224 = WAKEUP)
+
+```bash
+adb shell input keyevent 224
+```
+
+### Set Screen Brightness
+
+```bash
+adb shell settings put system screen_brightness 128
+```
+
+Value range: 0-255. Ava uses this when root/Shizuku is available for smooth brightness transitions.
+
+---
+
+## Boot Script (Root Only)
+
+Ava can install a Magisk-style boot script that automatically starts the app and service on boot. This is useful for kiosk devices that should launch Ava without user interaction.
+
+### Install Boot Script
+
+This is done from within Ava's settings (Settings -> Voice -> Boot Start). The script is installed to `/data/adb/service.d/ava_boot.sh` and does the following on boot:
+
+1. Wait 45 seconds for the system to stabilize
+2. Launch Ava's MainActivity
+3. Wait 20 seconds
+4. Start VoiceSatelliteService (with retry, up to 2 attempts)
+5. Verify the process is running
+
+The script content:
+```bash
+#!/system/bin/sh
+sleep 45
+/system/bin/am start -n com.example.ava/.MainActivity
+sleep 20
+for i in 1 2; do
+  /system/bin/am startservice -n com.example.ava/com.example.ava.services.VoiceSatelliteService
+  sleep 5
+  pgrep -f com.example.ava > /dev/null && break
+done
+```
+
+### Remove Boot Script
+
+```bash
+adb shell su -c "rm /data/adb/service.d/ava_boot.sh"
+```
+
+---
+
+## Battery Optimization Whitelist
+
+Prevent Android from killing Ava in the background:
+
+### Via ADB (needs root or Shizuku)
+
+```bash
+adb shell dumpsys deviceidle whitelist +com.example.ava
+```
+
+### Via Ava Broadcast
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_START_SERVICE
+```
+
+Ava automatically attempts to whitelist itself when the service starts, if root or Shizuku is available.
+
+---
+
+## Gecko Engine Setup (Android 7 Kiosk Devices)
+
+On Android 7 kiosk devices using the Gecko engine pack, Ava automatically applies these shell commands when root or Shizuku is available:
+
+### Grant Overlay to Gecko Pack
+
+```bash
+adb shell appops set com.example.ava.gecko SYSTEM_ALERT_WINDOW allow
+```
+
+### Add to Kill-List Whitelist
+
+Prevents the vendor ROM from killing the Gecko engine in the background:
+
+```bash
+adb shell settings put system kill_background_services_list "com.example.ava,com.example.ava.gecko"
+```
+
+Ava does this automatically when it detects the Gecko pack is installed. You only need to run these manually if the automatic setup fails.
+
+---
+
+## Echo Show Specific Commands
+
+On Amazon Echo Show devices, the overlay permission cannot be granted through the standard UI. Ava handles this automatically when root is available:
+
+```bash
+adb shell su -c "appops set com.example.ava SYSTEM_ALERT_WINDOW allow"
+```
+
+Echo Show devices also have a minimum brightness of 10 (not 0) to prevent the screen from going completely black. Ava handles this automatically.
+
+---
+
+## Notification Scene Commands
+
+Notification scenes are triggered via Home Assistant's `select` entity, but the underlying service also accepts ADB commands. Note: the `NotificationOverlayService` is not exported, so these only work from `adb shell` on the device itself (not from a remote computer via ADB).
+
+### Show Scene by ID
+
+```bash
+adb shell am startservice -n com.example.ava/com.example.ava.services.NotificationOverlayService \
+  -a com.example.ava.SHOW_NOTIFICATION_SCENE \
+  --es scene_id "doorbell"
+```
+
+### Show Scene by Title
+
+```bash
+adb shell am startservice -n com.example.ava/com.example.ava.services.NotificationOverlayService \
+  -a com.example.ava.SHOW_NOTIFICATION_SCENE_TITLE \
+  --es scene_title "Someone rings the doorbell"
+```
+
+### Show Scene by Index
+
+```bash
+adb shell am startservice -n com.example.ava/com.example.ava.services.NotificationOverlayService \
+  -a com.example.ava.SHOW_NOTIFICATION_SCENE_INDEX \
+  --ei scene_index 0
+```
+
+### Hide Notification
+
+```bash
+adb shell am startservice -n com.example.ava/com.example.ava.services.NotificationOverlayService \
+  -a com.example.ava.HIDE_NOTIFICATION
+```
+
+---
+
+## Browser and Overlay Commands
+
+### Sync Browser Visibility
+
+Used internally by the Gecko engine pack to sync the browser display state:
+
+```bash
+adb shell am broadcast -a com.example.ava.action.SYNC_BROWSER_VISIBLE --ez browser_visible true
+```
+
+### Reassert Foreground Overlays
+
+When overlays lose their z-order (common after screen rotation or system UI changes):
+
+```bash
+adb shell am broadcast -a com.example.ava.action.REASSERT_FOREGROUND_OVERLAYS
+```
+
+### Request Sidebar Settings
+
+Trigger the Gecko pack to request sidebar settings from the host app:
+
+```bash
+adb shell am broadcast -a com.example.ava.action.REQUEST_SIDEBAR_SETTINGS
+```
+
+### Send Sidebar Command
+
+```bash
+adb shell am broadcast -a com.example.ava.action.SIDEBAR_COMMAND \
+  --es command "toggle_browser" \
+  --es payload ""
+```
+
+---
+
+## Debugging and Diagnostics
+
+### Check Ava Logs
+
+```bash
+adb logcat -s VoiceSatelliteService:AvaControlReceiver:NotificationOverlay:SendspinManager:Ava
+```
+
+### Check Granted Permissions
+
+```bash
+adb shell dumpsys package com.example.ava | grep permission
+```
+
+### Check AppOps Status
+
+```bash
+adb shell appops get com.example.ava
+```
+
+### Check Battery Whitelist
+
+```bash
+adb shell dumpsys deviceidle whitelist | grep ava
+```
+
+### Check if Service is Running
+
+```bash
+adb shell dumpsys activity services com.example.ava
+```
+
+### Force Stop Ava
+
+```bash
+adb shell am force-stop com.example.ava
+```
+
+### Clear Ava Data (Factory Reset)
+
+```bash
+adb shell pm clear com.example.ava
+```
+
+---
+
+## Quick Provisioning Script
+
+For a new kiosk device, here is the fastest path to a fully working Ava:
+
+```bash
+#!/bin/bash
+PKG=com.example.ava
+ADB="adb"
+
+echo "=== Ava Quick Provisioning ==="
+
+# 1. Install Ava APK
+$ADB install -r ava.apk
+
+# 2. Grant all permissions
+$ADB shell pm grant $PKG android.permission.RECORD_AUDIO
+$ADB shell pm grant $PKG android.permission.CAMERA
+$ADB shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION
+$ADB shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
+$ADB shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+$ADB shell pm grant $PKG android.permission.WRITE_SECURE_SETTINGS
+$ADB shell pm grant $PKG android.permission.BLUETOOTH_SCAN
+$ADB shell pm grant $PKG android.permission.BLUETOOTH_CONNECT
+$ADB shell pm grant $PKG android.permission.BLUETOOTH_ADVERTISE
+
+# 3. Grant AppOps (needs ADB shell, no root)
+$ADB shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+$ADB shell appops set $PKG WRITE_SETTINGS allow
+
+# 4. Battery whitelist
+$ADB shell dumpsys deviceidle whitelist +$PKG
+
+# 5. Location mode
+$ADB shell settings put secure location_mode 3
+
+# 6. Start the service
+$ADB shell am broadcast -a com.example.ava.ACTION_START_SERVICE
+
+echo "=== Provisioning Complete ==="
+echo "Ava should now appear in Home Assistant ESPHome integrations."
+```
+
+---
+
+## Command Reference Table
+
+| Action | ADB Command | Needs Root/Shizuku |
+|--------|-------------|---------------------|
+| Wake voice | `am broadcast -a com.example.ava.ACTION_WAKE` | No |
+| Stop voice | `am broadcast -a com.example.ava.ACTION_STOP` | No |
+| Toggle mic | `am broadcast -a com.example.ava.ACTION_TOGGLE_MIC` | No |
+| Mute mic | `am broadcast -a com.example.ava.ACTION_MUTE_MIC` | No |
+| Unmute mic | `am broadcast -a com.example.ava.ACTION_UNMUTE_MIC` | No |
+| Start service | `am broadcast -a com.example.ava.ACTION_START_SERVICE` | No |
+| Stop service | `am broadcast -a com.example.ava.ACTION_STOP_SERVICE` | No |
+| Grant mic | `am broadcast -a com.example.ava.ACTION_GRANT_RECORD_AUDIO` | Yes |
+| Grant camera | `am broadcast -a com.example.ava.ACTION_GRANT_CAMERA` | Yes |
+| Grant location | `am broadcast -a com.example.ava.ACTION_GRANT_LOCATION` | Yes |
+| Grant bluetooth | `am broadcast -a com.example.ava.ACTION_GRANT_BLUETOOTH` | Yes |
+| Grant notifications | `am broadcast -a com.example.ava.ACTION_GRANT_NOTIFICATIONS` | Yes |
+| Grant overlay | `am broadcast -a com.example.ava.ACTION_GRANT_OVERLAY` | Yes |
+| Grant write settings | `am broadcast -a com.example.ava.ACTION_GRANT_WRITE_SETTINGS` | Yes |
+| Grant secure settings | `am broadcast -a com.example.ava.ACTION_GRANT_SECURE_SETTINGS` | Yes |
+| Grant install packages | `am broadcast -a com.example.ava.ACTION_GRANT_INSTALL_PACKAGES` | Yes |
+| Activate device admin | `am broadcast -a com.example.ava.ACTION_ACTIVATE_DEVICE_ADMIN` | No |
+| Screen on | `input keyevent 26` | No (via ADB) |
+| Screen off | `input keyevent 223` | No (via ADB) |
+| Screen wake | `input keyevent 224` | No (via ADB) |
+| Set brightness | `settings put system screen_brightness N` | No (via ADB) |
+| Battery whitelist | `dumpsys deviceidle whitelist +com.example.ava` | Yes |
+| Boot script install | Via Ava settings (Root) | Yes |
+| Boot script remove | `rm /data/adb/service.d/ava_boot.sh` | Yes |
+
+---
+
+*Back to [Home](Home)*
