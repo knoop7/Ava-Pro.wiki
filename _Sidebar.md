@@ -3,12 +3,12 @@
 - [[Quick-Start]]
 - [[System-Requirements]]
 - [[Voice-Control]]
-  - [[Wake-Word-Engines|Wake Word Engines]]
-  - [[Custom-Wake-Words|Custom Wake Words]]
-  - [[Voiceprint|Voiceprint]]
-  - [[Audio-Event-Detection|Audio Events]]
-  - [[Audio-Configuration|Audio Configuration]]
-  - [[Settings-Summary|Settings & Services]]
+  - [Wake Word Engines](https://github.com/knoop7/Ava/wiki/Wake-Word-Engines)
+  - [Custom Wake Words](https://github.com/knoop7/Ava/wiki/Custom-Wake-Words)
+  - [Voiceprint](https://github.com/knoop7/Ava/wiki/Voiceprint)
+  - [Audio Events](https://github.com/knoop7/Ava/wiki/Audio-Event-Detection)
+  - [Audio Configuration](https://github.com/knoop7/Ava/wiki/Audio-Configuration)
+  - [Settings & Services](https://github.com/knoop7/Ava/wiki/Settings-Summary)
 - [[Browser]]
 - [[Screensaver]]
 - [[Floating-Windows]]
