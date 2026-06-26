@@ -1,6 +1,24 @@
 # Bluetooth
 
-Ava supports Bluetooth presence detection and Bluetooth proxy features. Your Android device becomes a complete Bluetooth gateway, extending Home Assistant's Bluetooth coverage.
+Ava turns an Android device into a full Bluetooth gateway for Home Assistant — presence detection, BLE proxy, and room-level triangulation, all without an ESP32.
+
+Compatible with Android 5-16.
+
+---
+
+## Why Ava's Bluetooth Is Different
+
+Most Bluetooth-to-Home-Assistant solutions require dedicated ESP32 nodes or USB dongles. Ava uses the Android device's built-in Bluetooth chip, which is already there, already powered, and already connected to WiFi.
+
+- **Native ESPHome Bluetooth proxy** — Ava speaks the ESPHome Bluetooth proxy protocol directly. HA sees it as a native proxy, no custom integration needed
+- **BTHome advertisement forwarding** — BLE advertisements from BTHome devices (thermometers, plant sensors, scales, etc.) are forwarded to HA in real time with deduplication
+- **Multi-device claim coordination** — when multiple Ava devices are on the same network, they coordinate to avoid double-claiming the same BLE device
+- **Chip-aware scanning** — Ava detects the Bluetooth chip vendor at runtime and applies vendor-specific workarounds (MediaTek scan stalls, Spreadtrum filter bugs, Allwinner passive scan issues)
+- **Watchdog with self-healing** — if BLE advertisements stop arriving, Ava detects the stall, kills the stalled Bluetooth process, and restarts scanning automatically
+- **Wake word arbitration** — when multiple Ava devices hear the same wake word, they arbitrate over UDP so only one device responds
+- **Low-end device support** — even Echo Show devices and cheap tablets with broken BLE chips can run in compatibility mode with root
+
+> **Note:** The Bluetooth proxy feature is not open source and is only available in release builds.
 
 ---
 
@@ -8,40 +26,89 @@ Ava supports Bluetooth presence detection and Bluetooth proxy features. Your And
 
 ### Bluetooth Presence Detection
 
-- Detect if phones, wearables, and other Bluetooth devices are nearby
-- Determine if user is home
-- Trigger automation scenes
+Detect if phones, wearables, and other Bluetooth devices are nearby. Ava scans for tracked devices at regular intervals and reports presence/absence to Home Assistant.
+
+- Track up to 5 devices by MAC address
+- RSSI threshold filtering (ignore weak signals)
+- Configurable away delay (prevent flicker when device briefly goes out of range)
+- Bonded device support (automatically picks up system-paired devices)
+- Real-time presence state in HA
 
 ### Bluetooth Proxy (Key Feature)
 
-Ava can act as a Bluetooth proxy, forwarding Bluetooth device data to Home Assistant.
+Ava acts as a BLE proxy, forwarding all Bluetooth Low Energy advertisements to Home Assistant as if HA had a direct Bluetooth connection.
 
-**Features:**
-- Forwards all Bluetooth Low Energy data to Home Assistant
-- Native integration with Home Assistant Bluetooth integration
-- Extends Bluetooth coverage range
-- No ESP32 needed - just use your spare Android device
+- Forwards all BLE advertisements to HA (not just tracked devices)
+- Native HA Bluetooth integration — auto-discovered, zero config
+- BTHome device detection with automatic slot allocation
+- Active and passive scan modes
+- Adjustable scan power (High / Balanced / Low)
+- Advertisement deduplication (prevents duplicate data flooding HA)
+- Scan session rotation (prevents Android BLE stack from going stale)
 
-> **Note:** The Bluetooth proxy feature source code is not open source and is only available in release builds.
+### BLE Advertising
+
+Ava can advertise itself as a BLE device, broadcasting its presence to nearby Bluetooth scanners. This is useful for:
+
+- Bermuda room presence triangulation
+- Detecting which room Ava is in
+- Multi-device proximity sensing
 
 ---
 
 ## How It Works
 
-### BLE Scanning
+### Presence Detection
 
-Ava uses Bluetooth Low Energy (BLE) scanning to detect devices:
+Ava runs a continuous scan loop:
 
-1. Periodically scans for nearby Bluetooth devices
-2. Matches target devices by MAC address
-3. Updates presence status to Home Assistant
+1. Scans for BLE devices at a fixed interval (6 seconds on normal devices, 30 seconds on low-end chips)
+2. For each tracked device found, records the strongest RSSI seen during the scan cycle
+3. If RSSI exceeds the threshold, marks the device as "present" and resets the away timer
+4. If a tracked device is not seen for the configured away delay, marks it as "away"
+5. Presence state is published to Home Assistant as a binary sensor
 
-### Presence Determination
+**Presence logic:**
 
 | Status | Condition |
 |--------|-----------|
-| Home | Target device detected (RSSI above threshold) |
-| Away | Device not detected for configured away delay |
+| Present | Device detected with RSSI above threshold |
+| Away | Device not detected for the configured away delay |
+
+When the RSSI threshold or away delay is changed in settings, Ava immediately re-evaluates all tracked devices — no need to wait for the next scan cycle.
+
+### BLE Proxy
+
+The proxy scan runs independently from presence detection:
+
+1. Ava starts a continuous BLE scan and forwards all advertisements to HA via ESPHome protocol
+2. A watchdog monitors advertisement flow — if no advertisements arrive within a stale threshold, Ava kills the Bluetooth process and restarts scanning
+3. Scan sessions are periodically rotated to prevent the Android BLE stack from accumulating state
+4. Duplicate advertisements are filtered within a time window (2 seconds on normal devices, 5 seconds on low-end chips)
+5. BTHome devices are automatically detected and allocated to connection slots
+
+### Multi-Device Claim Coordination
+
+When multiple Ava devices are on the same LAN, they use UDP broadcast to coordinate BLE device claims:
+
+- Each Ava device has a unique ID
+- When a device claims a BLE peripheral, it broadcasts the claim to other Ava devices on the network
+- Other Ava devices respect existing claims and do not attempt to connect to the same peripheral
+- Up to 5 BLE peripherals can be claimed per Ava device
+- This prevents duplicate data and connection conflicts when deploying multiple Ava devices in the same area
+
+### Wake Word Arbitration
+
+When multiple Ava devices are within earshot, they arbitrate wake word events over UDP:
+
+1. Each Ava device generates a unique random ID at startup
+2. When a wake word is detected, the device broadcasts an arbitration packet
+3. All Ava devices that heard the same wake word compare IDs
+4. The device with the lowest ID wins and responds; others stay silent
+5. Arbitration completes within 80ms — no perceptible delay
+6. If arbitration fails (network error, no response), the device responds as fallback
+
+This means placing 2-3 Ava devices in different rooms will not cause all of them to respond to a single wake word — only the closest one (or the one that wins the arbitration) responds.
 
 ---
 
@@ -52,82 +119,112 @@ Go to **Settings** -> **Bluetooth**
 ### Presence Detection Settings
 
 | Setting | Description | Default |
-|---------|-------------|--------|
+|---------|-------------|---------|
 | Device Detection | Turn on Bluetooth presence detection | Off |
-| RSSI Threshold | Signal strength threshold (left = near, right = far) | - |
-| Away Delay | Time before marking as away | - |
-| Add Bluetooth Device | Add devices to track presence | - |
+| RSSI Threshold | Signal strength threshold (left = near, right = far) | -80 dBm |
+| Away Delay | Seconds before marking as away (min: scan interval + 1) | 120s |
+| Add Bluetooth Device | Add devices to track by MAC address | — |
 
 ### Bluetooth Proxy Settings
 
-| Setting | Description |
-|---------|-------------|
-| BLE Gateway / Mesh | Turn on Bluetooth proxy feature |
-| Device Name | Proxy device name |
-| Device Address | Proxy MAC address |
-| Scan Mode | Active or Passive scanning |
-| Scan Power | High Performance, Balanced, or Low Power |
+| Setting | Description | Default |
+|---------|-------------|---------|
+| BLE Gateway / Mesh | Turn on Bluetooth proxy | Off |
+| Scan Mode | Active or Passive scanning | Active |
+| Scan Power | High Performance, Balanced, or Low Power | High |
 
 ### Scan Mode
 
 | Mode | Description |
 |------|-------------|
-| Active Scan | Actively request scan responses, more data, higher power |
-| Passive Scan | Listen only, lower power, less data |
+| Active Scan | Actively request scan responses — more data, higher power consumption |
+| Passive Scan | Listen only — lower power, may miss some advertisement types |
 
 ### Scan Power
 
-| Power | Description |
-|-------|-------------|
-| High Performance | Maximum scan frequency, best detection |
-| Balanced | Moderate scan frequency |
-| Low Power | Reduced scan frequency, saves battery |
+| Power | Description | Use When |
+|-------|-------------|----------|
+| High Performance | Maximum scan frequency, lowest latency | Device is plugged in, need real-time data |
+| Balanced | Moderate scan frequency | Typical use, battery-powered |
+| Low Power | Reduced scan frequency | Battery conservation is priority |
 
 ---
 
 ## Capability Tiers
 
-Ava detects the device's BLE capabilities at runtime and classifies it into a tier:
+Ava detects the device's BLE capabilities at runtime and classifies it into a tier. This is not based on the Bluetooth version number reported by apps — it is based on what the Android BLE stack actually supports at the API level.
 
-| Tier | Description |
-|------|-------------|
-| Full | Full BLE proxy support, all features available |
-| Balanced | Most features available, some limitations |
-| Compatibility | Limited mode for low-end BLE chips |
+| Tier | Description | Typical Devices |
+|------|-------------|-----------------|
+| Full | All BLE features available, maximum connections | Modern phones (Pixel, Samsung flagship), Android 8+ |
+| Balanced | Most features work, some limitations | Mid-range devices, older flagships |
+| Compatibility | Limited mode, reduced scan rate, may need root | Echo Show, cheap tablets, low-end chips |
 
-### Capability Details
+### Capability Detection
 
-| Capability | Description |
-|------------|-------------|
-| Offloaded Filtering | Hardware-assisted scan filtering |
-| Multiple Advertisement | Support for multiple ad slots |
-| Extended Advertising | Extended advertising support |
-| LE Coded PHY | Long-range coded PHY support |
-| LE 2M PHY | 2M PHY high-speed support |
+| Capability | What It Means |
+|------------|---------------|
+| Offloaded Filtering | Hardware can filter scan results — saves CPU, enables targeted scanning |
+| Multiple Advertisement | Can broadcast multiple BLE ad slots simultaneously |
+| Extended Advertising | BLE 5.0 extended advertising — larger payload, longer range |
+| LE Coded PHY | Long-range coded PHY — up to 4x range in open space |
+| LE 2M PHY | 2M PHY — high-speed data transfer |
+
+Tier assignment:
+- **Full**: Offloaded filtering + Multiple advertisement + at least one advanced PHY
+- **Balanced**: At least 2 basic capabilities, or any advanced BLE 5 signal
+- **Compatibility**: Everything else
+
+> Some devices report BLE 5.0 in specs but do not expose all features through Android APIs. Ava tests at runtime, not by reading spec sheets.
 
 ---
 
 ## Low-End BLE Compatibility
 
-Devices with limited BLE chips run in compatibility mode:
+Devices with limited BLE chips (Echo Show, cheap tablets, some MediaTek/Spreadtrum/Allwinner devices) run in compatibility mode:
 
-- Scan frequency is reduced to maintain WiFi stability
-- Bermuda may show skull or exclamation icons (expected)
+- Scan interval is increased to 30 seconds (vs 6 seconds on normal devices) to maintain WiFi stability
+- Bermuda may show skull or exclamation icons — this is expected, not a bug
 - Bluetooth media playback is not supported
 - Root access is typically required for stable operation
-- Built-in Bluetooth presence detection may be unavailable
+- Built-in Bluetooth presence detection may have reduced accuracy
+- Ava can auto-grant location permission via root on pre-Android 12 devices with low-end BLE chips (Android requires location permission for BLE scanning)
 
-> The Bluetooth version shown by apps like AIDA64 may not reflect runtime capabilities. Classification is based on Android runtime BLE capabilities.
+### Chip-Specific Behavior
+
+Ava detects the Bluetooth chip vendor from hardware identifiers and applies appropriate behavior:
+
+| Vendor | Known Issues | Ava's Response |
+|--------|-------------|----------------|
+| MediaTek | Scan stalls after several minutes | Watchdog detects stall, restarts scan |
+| Spreadtrum | Scan filters unreliable, RSSI inaccurate | Falls back to unfiltered scanning |
+| Allwinner | Passive scan broken, batch scan broken | Forces active scan, disables batching |
+| Qualcomm | Generally stable | Standard scan mode |
+| Samsung (Exynos) | Generally stable | Standard scan mode |
+
+### Watchdog Self-Healing
+
+On non-low-end devices, Ava runs a watchdog that monitors the BLE advertisement stream:
+
+1. If no advertisements arrive within a stale threshold (8-25 seconds depending on scan power), the scan is considered stalled
+2. Ava kills the Bluetooth process to force a clean restart
+3. After Bluetooth recovers (typically 5 seconds), scanning resumes automatically
+4. Additionally, scan sessions are rotated every few minutes to prevent state accumulation in the Android BLE stack
+
+This means Ava's Bluetooth proxy is self-maintaining — it does not require manual intervention or app restarts to recover from BLE stack issues.
 
 ---
 
 ## Permission Requirements
 
-| Permission | Description |
-|------------|-------------|
-| BLUETOOTH | Basic Bluetooth permission |
-| BLUETOOTH_SCAN | Bluetooth scanning permission (Android 12+) |
-| ACCESS_FINE_LOCATION | Location permission (required for Bluetooth scanning) |
+| Permission | Android Version | Description |
+|------------|-----------------|-------------|
+| BLUETOOTH_SCAN | 12+ | BLE scanning |
+| BLUETOOTH_CONNECT | 12+ | Connect to BLE devices |
+| BLUETOOTH | 5-11 | Basic Bluetooth access |
+| ACCESS_FINE_LOCATION | All | Required by Android for BLE scanning |
+
+> On pre-Android 12 devices with low-end BLE chips, Ava can auto-grant location permission via root if it is missing. Android requires location permission for BLE scanning even when the app does not use location data.
 
 ---
 
@@ -143,27 +240,39 @@ binary_sensor.your_device_name_bluetooth_presence
 
 Bluetooth proxy natively integrates with Home Assistant's Bluetooth integration:
 
-1. Add Bluetooth integration in HA
-2. Ava will be automatically discovered as a Bluetooth proxy
-3. Bluetooth devices proxied through Ava will appear in HA
+1. Enable BLE Gateway in Ava Settings -> Bluetooth
+2. Add the Bluetooth integration in HA (Settings -> Devices & Services -> Add Integration -> Bluetooth)
+3. Ava will be automatically discovered as a Bluetooth proxy
+4. BLE devices in range of Ava will appear in HA as if connected to a local Bluetooth dongle
 
 ### Bermuda Integration
 
-Ava works with the [Bermuda](https://github.com/agittins/bermuda) integration for Bluetooth triangulation and room presence. In compatibility mode, Bermuda may show skull or exclamation icons - this is expected behavior.
+Ava works with the [Bermuda](https://github.com/agittins/bermuda) integration for Bluetooth triangulation and room presence. Ava broadcasts BLE advertisements that Bermuda can use to estimate which room the device is in.
 
-**Supported Device Types:**
-- Bluetooth thermometers/hygrometers
-- Bluetooth scales
-- Bluetooth plant sensors
+**Setup:**
+1. Install Bermuda from HACS
+2. Ava's BLE advertisements will be picked up by Bermuda
+3. Configure Bermuda to use Ava devices as beacons
+4. Room presence sensors will appear in HA
+
+**Supported BLE Device Types (via proxy):**
+- Bluetooth thermometers/hygrometers (Xiaomi, Govee, etc.)
+- Bluetooth scales (Mi Scale, etc.)
+- Bluetooth plant sensors (Xiaomi Mi Flora, etc.)
 - Bluetooth smart locks
-- Other BLE devices
+- BTHome devices (buttons, sensors, etc.)
+- Any BLE device supported by HA's Bluetooth integration
 
-### Automation Examples
+---
 
-**Turn on lights when arriving home:**
+## Scenarios
+
+### Presence Detection
+
+**Arrival — turn on lights and climate:**
 ```yaml
 automation:
-  - alias: "Arrival Lights"
+  - alias: "Arrival Home"
     trigger:
       - platform: state
         entity_id: binary_sensor.ava_bluetooth_presence
@@ -172,12 +281,17 @@ automation:
       - service: light.turn_on
         target:
           entity_id: light.living_room
+      - service: climate.set_temperature
+        target:
+          entity_id: climate.living_room
+        data:
+          temperature: 22
 ```
 
-**Turn off all devices when leaving:**
+**Departure — away mode:**
 ```yaml
 automation:
-  - alias: "Departure Shutdown"
+  - alias: "Departure - Away Mode"
     trigger:
       - platform: state
         entity_id: binary_sensor.ava_bluetooth_presence
@@ -185,10 +299,169 @@ automation:
         for:
           minutes: 5
     action:
-      - service: homeassistant.turn_off
+      - service: light.turn_off
         target:
           entity_id: group.all_lights
+      - service: climate.set_temperature
+        target:
+          entity_id: climate.living_room
+        data:
+          temperature: 16
+      - service: media_player.turn_off
+        target:
+          entity_id: media_player.living_room
 ```
+
+**Multi-device presence — track family members:**
+
+Track multiple phones by adding each as a separate tracked device. Each gets its own presence state:
+
+```yaml
+automation:
+  - alias: "Everyone Left"
+    trigger:
+      - platform: template
+        value_template: >
+          {{ is_state('binary_sensor.ava_bluetooth_presence', 'off') }}
+        for:
+          minutes: 10
+    condition:
+      - condition: state
+        entity_id: binary_sensor.ava_bedroom_bluetooth_presence
+        state: "off"
+        for:
+          minutes: 10
+    action:
+      - service: alarm_control_panel.alarm_arm_away
+        target:
+          entity_id: alarm_control_panel.home
+```
+
+### Room Presence with Bermuda
+
+**Turn on devices when entering a room:**
+```yaml
+automation:
+  - alias: "Entered Kitchen"
+    trigger:
+      - platform: state
+        entity_id: sensor.phone_room_presence
+        to: "kitchen"
+        for:
+          seconds: 5
+    action:
+      - service: light.turn_on
+        target:
+          entity_id: light.kitchen
+```
+
+**Follow-me audio — play music in the room you are in:**
+```yaml
+automation:
+  - alias: "Follow Me Music"
+    trigger:
+      - platform: state
+        entity_id: sensor.phone_room_presence
+    action:
+      - service: media_player.join
+        target:
+          entity_id: >
+            {% set room = states('sensor.phone_room_presence') %}
+            {% if room == 'living_room' %} media_player.living_room
+            {% elif room == 'kitchen' %} media_player.kitchen
+            {% elif room == 'bedroom' %} media_player.bedroom
+            {% endif %}
+```
+
+### BLE Proxy — Sensor Data
+
+**Auto-discovered sensors:**
+
+When BLE devices are in range of Ava's proxy, they appear in HA automatically. No automation needed — just use the sensor data:
+
+```yaml
+automation:
+  - alias: "Plant Needs Water"
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.plant_sensor_moisture
+        below: 20
+    action:
+      - service: notify.mobile_app
+        data:
+          message: "The plant needs water (moisture: {{ states('sensor.plant_sensor_moisture') }}%)"
+```
+
+**Temperature log:**
+```yaml
+automation:
+  - alias: "Log Room Temperature"
+    trigger:
+      - platform: time_pattern
+        minutes: "/30"
+    action:
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.living_room_temp_log
+        data:
+          value: "{{ states('sensor.ble_thermometer_temperature') }}"
+```
+
+### Multi-Device Deployment
+
+**Place Ava devices in different rooms:**
+
+Each Ava device acts as an independent BLE proxy. HA will see all BLE devices from all proxies. With Bermuda, you can determine which room a BLE device is closest to:
+
+```yaml
+automation:
+  - alias: "Door Sensor in Kitchen"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.ble_door_sensor
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: sensor.ble_door_sensor_room
+        state: "kitchen"
+    action:
+      - service: notify.mobile_app
+        data:
+          message: "Kitchen door opened"
+```
+
+### Wake Word Arbitration
+
+No automation needed — this works automatically when multiple Ava devices are on the same network. Only the winning device responds to a wake word. This prevents the "all devices respond" problem common with multiple smart speakers.
+
+---
+
+## Device Recommendations
+
+### Best Experience (Full Tier)
+
+- Google Pixel 4a+
+- Samsung Galaxy S10+ / Note 10+
+- Xiaomi Mi 9+
+- Any device with Qualcomm Snapdragon 700+ series
+
+### Good Experience (Balanced Tier)
+
+- Samsung Galaxy A series
+- Xiaomi Redmi Note series
+- Most mid-range Android 8+ devices
+
+### Supported but Limited (Compatibility Tier)
+
+- Amazon Echo Show (all generations)
+- Cheap Android tablets (Lenovo, Amazon Fire, etc.)
+- Devices with MediaTek/Spreadtrum/Allwinner chips
+- May require root for stable BLE proxy operation
+
+### Not Recommended
+
+- Devices without Bluetooth LE (very old Android 5 devices)
+- Devices with broken Bluetooth stacks that crash on BLE scan
 
 ---
 
@@ -196,36 +469,58 @@ automation:
 
 ### Bluetooth detection inaccurate?
 
-1. Ensure target device Bluetooth is on
-2. Check if MAC address is correct
-3. Adjust RSSI threshold (move slider left for near, right for far)
-4. Adjust away delay
-5. Ensure location permission is granted
+1. Ensure the target device's Bluetooth is on
+2. Check if the MAC address is correct
+3. Adjust RSSI threshold — move slider left for near (stricter), right for far (looser)
+4. Increase away delay to prevent flicker
+5. Ensure location permission is granted (Android requires it for BLE scanning)
 6. Try changing scan power to High Performance
+7. Some devices reduce Bluetooth visibility in sleep mode — check the target device's battery settings
 
 ### High battery usage?
 
 1. Change scan power to Low Power or Balanced
 2. Increase away delay
-3. Only enable detection when needed
+3. Only enable detection when needed (e.g., disable at night)
+4. If running proxy + presence simultaneously, consider using Balanced power
 
 ### Cannot scan device?
 
-1. Check Bluetooth permissions
-2. Check location permission (required by Android)
-3. Ensure target device is discoverable
-4. Check if device is in compatibility mode
+1. Check Bluetooth permissions (Settings -> Permissions)
+2. Check location permission (required by Android for BLE)
+3. Ensure the target device is discoverable (not hidden)
+4. Check if the device is in compatibility mode — low-end chips may need root
+5. Try resetting Bluetooth: `adb shell am broadcast -a com.example.ava.ACTION_GRANT_BLUETOOTH`
 
 ### Bermuda shows skull icons?
 
-This is expected in compatibility mode. The device has limited BLE capabilities. For full functionality, use a device with complete BLE proxy support.
+This is expected in compatibility mode. The device has limited BLE capabilities. The skull icon means Bermuda is receiving data but the signal quality is reduced. For full functionality, use a device with complete BLE proxy support (Full tier).
 
 ### Bluetooth proxy not working?
 
-1. Check if Bluetooth proxy is enabled
+1. Check if BLE Gateway is enabled in Settings -> Bluetooth
 2. Check Bluetooth and location permissions
-3. Check capability tier in Settings -> Bluetooth
-4. If in compatibility mode, root may be required for stable operation
+3. Check capability tier in Settings -> Bluetooth — if Compatibility, root may be needed
+4. Restart the Ava service
+5. If scanning stalls, the watchdog should self-heal within 30 seconds — if not, restart the app
+
+### Multiple Ava devices all respond to wake word?
+
+Wake word arbitration is enabled by default. Check:
+1. All Ava devices are on the same WiFi network
+2. Multi-Device Arbitration is enabled in Settings -> Voice
+3. UDP port 19847 is not blocked by the router/firewall
+
+### Bluetooth proxy stops after a while?
+
+Ava has a built-in watchdog that detects stalled scans and restarts them. If the problem persists:
+1. Check if the device is in compatibility mode — low-end chips may need periodic Bluetooth adapter resets
+2. On rooted devices, Ava can kill and restart the Bluetooth process automatically
+3. If the issue persists, try restarting the Ava service or the device
+
+### Can I use Bluetooth media playback and BLE proxy at the same time?
+
+On Full and Balanced tier devices, yes. On Compatibility tier devices, Bluetooth media playback is not supported — the BLE chip cannot handle simultaneous audio streaming and scanning.
 
 ---
 
