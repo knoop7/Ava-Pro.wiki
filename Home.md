@@ -14,7 +14,7 @@ The foundation. Every Ava install uses these.
 
 - **[Quick Start](Quick-Start)** — Install, connect to HA, first voice test
 - **[System Requirements](System-Requirements)** — Supported devices, Android 5-16, languages
-- **[Voice Control](Voice-Control)** — Wake word engines (microWakeWord + vsWakeWord), custom wake word import, voiceprint recognition, audio event detection, audio processing, continuous conversation
+- **[Voice Control](Voice-Control)** — Wake words, voiceprint, audio events, configuration
 - **[Browser](Browser)** — HA dashboard overlay, WebView / GeckoView, Tampermonkey, sidebar, gestures
 - **[Screensaver](Screensaver)** — Xiaomi Wallpaper, web/image screensaver, clock wallpaper, proximity wake
 - **[Floating Windows](Floating-Windows)** — Dream Clock, Vinyl Cover, Floating Subtitle, Weather Overlay, Quick Entity
