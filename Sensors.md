@@ -10,10 +10,10 @@ Compatible with Android 5-16.
 
 Most Android apps that expose sensor data to Home Assistant rely on third-party integrations like REST API bridges, Tasker plugins, or MQTT gateways. Ava is different:
 
-- **Native ESPHome protocol** — sensors appear as native ESPHome entities in Home Assistant, no extra integration needed
+- **Native ESPHome integration** — sensors appear as native entities in Home Assistant, no extra integration needed
 - **Zero configuration** — enable in Settings, entities auto-appear in HA
 - **Runs as a foreground service** — sensor updates continue even when the screen is off, unlike task-based apps that Android kills in the background
-- **Combined sensor pipeline** — light, magnetic, and proximity sensors share a single listener with median filtering, reducing noise and battery drain
+- **Combined sensor pipeline** — light, magnetic, and proximity sensors share a single update cycle with noise smoothing, reducing drift and battery drain
 - **Proximity + light fusion** — proximity wake threshold adapts to ambient light, preventing false wakes in dark rooms
 - **Battery whitelist** — Ava automatically requests battery optimization exemption when root or Shizuku is available, ensuring sensor updates are never throttled
 
@@ -50,7 +50,7 @@ Go to **Settings** -> **Device Controls** -> **Environment Sensors**
 
 ### Light Sensor
 
-Measures ambient light intensity in lux. Ava reads the sensor at the fastest available rate but publishes to Home Assistant at the configured interval using median filtering (3 samples, take the middle value) to smooth out spikes.
+Measures ambient light intensity in lux. Ava reads the sensor and publishes to Home Assistant at the configured interval with noise smoothing to filter out spikes.
 
 **Built-in feature — Light sensor screen off:**
 
@@ -88,13 +88,7 @@ automation:
 
 ### Magnetic Sensor
 
-Measures ambient magnetic field strength. Ava calculates the combined magnitude from all three axes:
-
-```
-magnitude = sqrt(x² + y² + z²)
-```
-
-The sensor samples at normal rate and publishes at the configured interval with median filtering.
+Measures ambient magnetic field strength. Ava combines all three axes into a single magnitude value and publishes at the configured interval with noise smoothing.
 
 **Scenario — Key detection:**
 
@@ -325,9 +319,9 @@ Ava automatically detects if the device has each sensor at startup. The detectio
 
 | Detection | Method | Description |
 |-----------|--------|-------------|
-| hasLightSensor | `SensorManager.getDefaultSensor(TYPE_LIGHT)` | Has light sensor |
-| hasMagneticSensor | `SensorManager.getDefaultSensor(TYPE_MAGNETIC_FIELD)` | Has magnetic sensor |
-| hasProximitySensor | `SensorManager.getDefaultSensor(TYPE_PROXIMITY)` | Has proximity sensor |
+| hasLightSensor | System sensor query | Has light sensor |
+| hasMagneticSensor | System sensor query | Has magnetic sensor |
+| hasProximitySensor | System sensor query | Has proximity sensor |
 | hasAnySensor | Any of the above | Has any environment sensor |
 
 If a device lacks a sensor, the corresponding entity will not be created in Home Assistant. No error, no empty entity — Ava simply skips it.
@@ -360,7 +354,7 @@ If a device lacks a sensor, the corresponding entity will not be created in Home
 
 1. Move away from large metal objects, speakers, or monitors — these affect the magnetic field
 2. Calibrate the baseline by observing the sensor value in the target environment
-3. Some devices have very sensitive magnetometers that drift — a 3-sample median filter helps but cannot eliminate all noise
+3. Some devices have very sensitive magnetometers that drift — noise smoothing helps but cannot eliminate all noise
 
 ### Battery sensor not showing?
 

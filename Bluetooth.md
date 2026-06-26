@@ -10,12 +10,12 @@ Compatible with Android 5-16.
 
 Most Bluetooth-to-Home-Assistant solutions require dedicated ESP32 nodes or USB dongles. Ava uses the Android device's built-in Bluetooth chip, which is already there, already powered, and already connected to WiFi.
 
-- **Native ESPHome Bluetooth proxy** — Ava speaks the ESPHome Bluetooth proxy protocol directly. HA sees it as a native proxy, no custom integration needed
+- **Native ESPHome Bluetooth proxy** — HA sees Ava as a native proxy, no custom integration needed
 - **BTHome advertisement forwarding** — BLE advertisements from BTHome devices (thermometers, plant sensors, scales, etc.) are forwarded to HA in real time with deduplication
 - **Multi-device claim coordination** — when multiple Ava devices are on the same network, they coordinate to avoid double-claiming the same BLE device
-- **Chip-aware scanning** — Ava detects the Bluetooth chip vendor at runtime and applies vendor-specific workarounds (MediaTek scan stalls, Spreadtrum filter bugs, Allwinner passive scan issues)
-- **Watchdog with self-healing** — if BLE advertisements stop arriving, Ava detects the stall, kills the stalled Bluetooth process, and restarts scanning automatically
-- **Wake word arbitration** — when multiple Ava devices hear the same wake word, they arbitrate over UDP so only one device responds
+- **Chip-aware scanning** — Ava detects the Bluetooth chip at runtime and applies vendor-specific workarounds for known issues
+- **Watchdog with self-healing** — if BLE advertisements stop arriving, Ava detects the stall and automatically restarts scanning
+- **Wake word arbitration** — when multiple Ava devices hear the same wake word, they arbitrate so only one device responds
 - **Low-end device support** — even Echo Show devices and cheap tablets with broken BLE chips can run in compatibility mode with root
 
 > **Note:** The Bluetooth proxy feature is not open source and is only available in release builds.
@@ -81,28 +81,28 @@ When the RSSI threshold or away delay is changed in settings, Ava immediately re
 
 The proxy scan runs independently from presence detection:
 
-1. Ava starts a continuous BLE scan and forwards all advertisements to HA via ESPHome protocol
-2. A watchdog monitors advertisement flow — if no advertisements arrive within a stale threshold, Ava kills the Bluetooth process and restarts scanning
-3. Scan sessions are periodically rotated to prevent the Android BLE stack from accumulating state
-4. Duplicate advertisements are filtered within a time window (2 seconds on normal devices, 5 seconds on low-end chips)
+1. Ava continuously scans for BLE devices and forwards all advertisements to HA
+2. A watchdog monitors the advertisement stream — if no data arrives within a stale threshold, scanning is automatically restarted
+3. Scan sessions are periodically rotated to keep the BLE stack healthy
+4. Duplicate advertisements are filtered to prevent data flooding
 5. BTHome devices are automatically detected and allocated to connection slots
 
 ### Multi-Device Claim Coordination
 
-When multiple Ava devices are on the same LAN, they use UDP broadcast to coordinate BLE device claims:
+When multiple Ava devices are on the same LAN, they coordinate BLE device claims:
 
 - Each Ava device has a unique ID
-- When a device claims a BLE peripheral, it broadcasts the claim to other Ava devices on the network
+- When a device claims a BLE peripheral, it notifies other Ava devices on the network
 - Other Ava devices respect existing claims and do not attempt to connect to the same peripheral
 - Up to 5 BLE peripherals can be claimed per Ava device
 - This prevents duplicate data and connection conflicts when deploying multiple Ava devices in the same area
 
 ### Wake Word Arbitration
 
-When multiple Ava devices are within earshot, they arbitrate wake word events over UDP:
+When multiple Ava devices are within earshot, they arbitrate wake word events:
 
 1. Each Ava device generates a unique random ID at startup
-2. When a wake word is detected, the device broadcasts an arbitration packet
+2. When a wake word is detected, the device broadcasts an arbitration signal
 3. All Ava devices that heard the same wake word compare IDs
 4. The device with the lowest ID wins and responds; others stay silent
 5. Arbitration completes within 80ms — no perceptible delay
@@ -192,7 +192,7 @@ Devices with limited BLE chips (Echo Show, cheap tablets, some MediaTek/Spreadtr
 
 ### Chip-Specific Behavior
 
-Ava detects the Bluetooth chip vendor from hardware identifiers and applies appropriate behavior:
+Ava detects the Bluetooth chip at runtime and applies appropriate behavior:
 
 | Vendor | Known Issues | Ava's Response |
 |--------|-------------|----------------|
@@ -206,10 +206,10 @@ Ava detects the Bluetooth chip vendor from hardware identifiers and applies appr
 
 On non-low-end devices, Ava runs a watchdog that monitors the BLE advertisement stream:
 
-1. If no advertisements arrive within a stale threshold (8-25 seconds depending on scan power), the scan is considered stalled
-2. Ava kills the Bluetooth process to force a clean restart
+1. If no advertisements arrive within a stale threshold, the scan is considered stalled
+2. Ava forces a clean restart of the Bluetooth stack
 3. After Bluetooth recovers (typically 5 seconds), scanning resumes automatically
-4. Additionally, scan sessions are rotated every few minutes to prevent state accumulation in the Android BLE stack
+4. Scan sessions are also periodically rotated to keep the BLE stack healthy
 
 This means Ava's Bluetooth proxy is self-maintaining — it does not require manual intervention or app restarts to recover from BLE stack issues.
 
