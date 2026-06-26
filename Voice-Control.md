@@ -32,12 +32,12 @@ Compatible with Android 5-16.
 
 | Topic | Description |
 |-------|-------------|
-| [Wake Word Engines](Voice-Control/Wake-Word-Engines) | microWakeWord vs vsWakeWord — architecture, comparison, engine switching, visual feedback, stop words |
-| [Custom Wake Words](Voice-Control/Custom-Wake-Words) | Import custom wake word models via in-app library or APK injection — microWakeWord and vsWakeWord formats |
-| [Voiceprint Recognition](Voice-Control/Voiceprint) | On-device speaker identification — Manual mode (enrollment-based gating) and Automatic mode (passive learning) |
-| [Audio Event Detection](Voice-Control/Audio-Event-Detection) | Local detection of household sounds — alarm, baby crying, doorbell, glass breaking, siren, cough, speech |
-| [Audio Configuration](Voice-Control/Audio-Configuration) | Microphone settings, noise suppression, echo cancellation, gain, continuous conversation, subtitles, mute |
-| [Settings Summary & Services](Voice-Control/Settings-Summary) | Complete settings reference, Home Assistant services, and FAQ |
+| [Wake Word Engines](Wake-Word-Engines) | microWakeWord vs vsWakeWord — architecture, comparison, engine switching, visual feedback, stop words |
+| [Custom Wake Words](Custom-Wake-Words) | Import custom wake word models via in-app library or APK injection — microWakeWord and vsWakeWord formats |
+| [Voiceprint Recognition](Voiceprint) | On-device speaker identification — Manual mode (enrollment-based gating) and Automatic mode (passive learning) |
+| [Audio Event Detection](Audio-Event-Detection) | Local detection of household sounds — alarm, baby crying, doorbell, glass breaking, siren, cough, speech |
+| [Audio Configuration](Audio-Configuration) | Microphone settings, noise suppression, echo cancellation, gain, continuous conversation, subtitles, mute |
+| [Settings Summary & Services](Settings-Summary) | Complete settings reference, Home Assistant services, and FAQ |
 
 ---
 

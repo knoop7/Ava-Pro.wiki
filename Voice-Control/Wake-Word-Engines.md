@@ -258,7 +258,7 @@ Ava Pro is based on [brownard/Ava](https://github.com/brownard/Ava). This sectio
 | Built-in models | 9 micro (.tflite) | 9 micro (.tflite) + 3 vs (.ort) |
 | Model format (micro) | .tflite + .json | .tflite + .json (identical, V2/V3 compatible) |
 | Model format (vs) | N/A | .ort (ONNX) + .json manifest with CTC phoneme targets |
-| Custom model loading | DocumentTreeWakeWordProvider (SAF folder picker in Settings) | In-app import (Wake Word Library) + APK assets injection — see [Custom Wake Words](Voice-Control/Custom-Wake-Words) |
+| Custom model loading | DocumentTreeWakeWordProvider (SAF folder picker in Settings) | In-app import (Wake Word Library) + APK assets injection — see [Custom Wake Words](Custom-Wake-Words) |
 | False wake defense | Threshold only (single layer) | Threshold (micro) or multi-layer gates (vs) |
 | Inference runtime | TensorFlow Lite | TensorFlow Lite + ONNX Runtime (reduced build, CPU EP only) |
 | CPU / memory footprint | Minimal | Minimal (micro) or significantly higher (vs) |
