@@ -514,6 +514,38 @@ adb shell am broadcast -a com.example.ava.action.SIDEBAR_COMMAND \
 
 ---
 
+## Update Checker Commands
+
+Trigger the in-app update dialog remotely via ADB. Useful for kiosk devices where the screen is not easily accessible.
+
+### Check for Update (Broadcast)
+
+Triggers the update check and pops up the update dialog if a new version is available:
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_CHECK_UPDATE -n com.example.ava/com.example.ava.receivers.AvaControlReceiver
+```
+
+### Show Update Dialog (Activity)
+
+Directly launches the update dialog via activity intent:
+
+```bash
+adb shell am start -a com.example.ava.action.SHOW_UPDATE -n com.example.ava/.MainActivity
+```
+
+### Show Update Dialog (Extra)
+
+Alternative method using an extra flag:
+
+```bash
+adb shell am start -n com.example.ava/.MainActivity --ez show_update true
+```
+
+All three methods achieve the same result — the update dialog appears on screen, showing the latest version info and a download button if an update is available.
+
+---
+
 ## Debugging and Diagnostics
 
 ### Check Ava Logs
@@ -632,6 +664,9 @@ echo "Ava should now appear in Home Assistant ESPHome integrations."
 | Battery whitelist | `dumpsys deviceidle whitelist +com.example.ava` | Yes |
 | Boot script install | Via Ava settings (Root) | Yes |
 | Boot script remove | `rm /data/adb/service.d/ava_boot.sh` | Yes |
+| Check for update | `am broadcast -a com.example.ava.ACTION_CHECK_UPDATE` | No |
+| Show update dialog | `am start -a com.example.ava.action.SHOW_UPDATE -n com.example.ava/.MainActivity` | No |
+| Show update dialog (extra) | `am start -n com.example.ava/.MainActivity --ez show_update true` | No |
 
 ---
 
