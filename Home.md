@@ -1,10 +1,10 @@
 # Ava Wiki
 
-Welcome to the Ava Pro documentation center! We're thrilled to have you here.
+Welcome to the Ava Pro documentation center.
 
 **Ava Pro** is an Android voice assistant app based on the ESPHome protocol, turning your Android device into a smart voice satellite for Home Assistant. Compatible with **Android 5-16**.
 
-Whether you're setting up your first voice satellite or fine-tuning a multi-device smart home, you'll find everything you need right here. Let's get started!
+Whether setting up a first voice satellite or fine-tuning a multi-device smart home, everything needed is right here.
 
 ---
 
@@ -14,7 +14,7 @@ The foundation. Every Ava install uses these.
 
 - **[Quick Start](Quick-Start)** — Install, connect to HA, first voice test
 - **[System Requirements](System-Requirements)** — Supported devices, Android 5-16, languages
-- **[Voice Control](Voice-Control)** — Wake words, dual wake, voiceprint, audio processing, continuous conversation
+- **[Voice Control](Voice-Control)** — Wake word engines (microWakeWord + vsWakeWord), custom wake word import, voiceprint recognition, audio event detection, audio processing, continuous conversation
 - **[Browser](Browser)** — HA dashboard overlay, WebView / GeckoView, Tampermonkey, sidebar, gestures
 - **[Screensaver](Screensaver)** — Xiaomi Wallpaper, web/image screensaver, clock wallpaper, proximity wake
 - **[Floating Windows](Floating-Windows)** — Dream Clock, Vinyl Cover, Floating Subtitle, Weather Overlay, Quick Entity
