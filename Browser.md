@@ -193,6 +193,8 @@ GeckoView provides a modern browser engine for devices with outdated or missing 
 - Supports arm64-v8a and armeabi-v7a
 - Can check for engine updates and uninstall from settings
 - If the engine pack is not installed, browser falls back to System WebView
+- On low-RAM devices (1 GB), the engine pack download and decompression is heavy — if the main app crashes during install, stop the service briefly via ADB, then retry
+- For manual Gecko browser control, recovery commands, and debug logcat, see [ADB Commands](ADB-Commands#gecko-engine-setup-android-7-kiosk-devices)
 
 ---
 
