@@ -46,19 +46,21 @@ microWakeWord is the default engine. It uses TensorFlow Lite with tiny quantized
 
 | Dimension | Value |
 |-----------|-------|
-| Architecture | ONNX CTC phoneme decoding + edit distance |
+| Architecture | ONNX model + fully native C++ inference engine |
 | Model size | ~500KB |
-| Inference | 80ms cycle, 1300ms window, 128×40 feature map |
-| Frontend | Log-Mel + energy gate + incremental feature extraction |
-| Decision | Energy gate → CTC phoneme decode → edit distance ≤2 → counter/borderline confirm → per-keyword cooldown |
+| Inference | 80ms cycle, 1300ms window |
+| Frontend | On-device audio feature extraction with smart energy gating |
+| Decision | Multi-layer false wake defense (energy gate → phoneme matching → confirmation → cooldown) |
 | Output | Phoneme sequence with traceability |
 | Wake-word swap | **Manifest JSON hot-swap** |
-| CPU / memory | Significantly higher |
+| CPU / memory | Moderate (sleeps during silence) |
 | False wake defense | Multi-layer independent gates |
 | Interpretability | Phoneme-level debugging |
 | Best for | Noise-sensitive, explainability-required deployments |
 
-vsWakeWord uses ONNX Runtime with CTC (Connectionist Temporal Classification) decoding. Instead of a binary "is this the wake word?" classifier, it decodes the audio into a phoneme sequence and matches against target phonemes with edit distance. This makes it more robust to noise and accents, at the cost of higher CPU usage.
+vsWakeWord uses ONNX models for phoneme recognition, but the entire inference pipeline — from audio feature extraction to phoneme decoding to false wake confirmation — is implemented in pure C++. This is not a thin JNI wrapper around a Java library. Every hot-path computation (FFT, Mel filterbank, CTC decoding, edit distance, energy gate, counter logic) runs natively, with zero Java/Kotlin overhead in the audio processing loop.
+
+Instead of a binary "is this the wake word?" classifier, it decodes audio into a phoneme sequence and matches against target phonemes. This makes it more robust to noise and accents. The native C++ implementation ensures maximum CPU cache utilization and minimal latency on low-end devices.
 
 **Built-in vs models (3):**
 
@@ -74,69 +76,41 @@ The engine uses a multi-layer gating architecture. Each layer independently filt
 
 **Layer 1 — Energy Gate (Sleep/Wake)**
 
-A lightweight RMS energy gate runs before any model inference. When the room is quiet, the ONNX model is completely asleep — no tensor computation, no phoneme decoding. The gate uses dual thresholds: a sleep threshold and a wake threshold. Once audio energy exceeds the wake threshold, the engine transitions to active mode. After 2.4 seconds of continuous silence, it returns to sleep.
+A lightweight energy gate runs before any model inference. When the room is quiet, the engine is completely asleep — no computation, no decoding. Once audio energy exceeds the wake threshold, the engine transitions to active mode. After a few seconds of continuous silence, it returns to sleep.
 
 **Layer 2 — Buffered Audio Replay**
 
-While the energy gate was sleeping, audio was being buffered. When the gate opens (someone starts speaking), the buffered audio is replayed through the ONNX model in a single batch. This means the beginning of the wake word — which happened while the gate was still deciding — is not lost. The user experiences instant wake detection without waiting for the model to warm up from silence.
+While the energy gate was sleeping, audio was being buffered. When the gate opens (someone starts speaking), the buffered audio is replayed through the engine in a single batch. This means the beginning of the wake word — which happened while the gate was still deciding — is not lost. The user experiences instant wake detection without waiting for the model to warm up from silence.
 
-**Layer 3 — Incremental Feature Extraction**
+**Layer 3 — Phoneme Matching**
 
-vsWakeWord extracts log-Mel features from audio using a ring buffer. Instead of recomputing the full feature window every chunk, the engine shifts the existing feature buffer and only computes the new frames. On a 1300ms window with 80ms chunks, this means computing approximately 6 new frames instead of 128 every cycle — a 20x reduction in FFT work.
+The engine decodes audio into a phoneme sequence and matches against target phoneme sequences for each registered wake word. Multiple pronunciations per wake word are supported, with fuzzy matching to tolerate minor phoneme variations.
 
-**Layer 4 — CTC Phoneme Decode**
-
-The ONNX model outputs frame-level phoneme log-probabilities. A CTC decoder matches the output sequence against target phoneme sequences for each registered wake word. The decoder supports multiple pronunciations per wake word and uses edit distance to tolerate minor phoneme variations.
-
-**Layer 5 — Counter / Borderline Confirmation**
+**Layer 4 — Counter / Borderline Confirmation**
 
 Two confirmation strategies prevent single-window false triggers:
 
 - **Counter mode**: Requires consecutive matches (typically 2) before triggering. A soft hold mechanism tolerates brief dips between syllables when speaking quickly. High-confidence detections can bypass the counter entirely.
 - **Borderline mode**: Detections near the threshold require a second confirming window within a short time frame. High-confidence detections trigger immediately.
 
-**Layer 6 — Per-Keyword Cooldown**
+**Layer 5 — Per-Keyword Cooldown**
 
 After a keyword triggers, it enters a cooldown period (default 2000ms, configurable per keyword in the manifest). This prevents the same wake word from firing repeatedly during a single utterance.
 
-**Layer 7 — Adaptive Gain Normalization**
+**Layer 6 — Adaptive Gain Normalization**
 
-A smooth adaptive gain normalizes voice volume before inference. This ensures the model sees consistently-leveled audio regardless of distance or microphone sensitivity. Consistent input means CTC confidence scores are more stable, which means the confirmation gates reach their threshold in fewer attempts — faster triggering with fewer false rejects.
+A smooth adaptive gain normalizes voice volume before inference. This ensures the engine sees consistently-leveled audio regardless of distance or microphone sensitivity, making detection more stable and faster to trigger.
 
-### vsWakeWord Manifest Structure
+### vsWakeWord Manifest
 
-Each vs model is a pair: `id.json` (manifest) + `id.ort` (ONNX model). The manifest defines:
+Each vs model is a pair: `id.json` (manifest) + `id.ort` (model file). The manifest defines the wake word's phoneme targets, detection thresholds, and runtime behavior. Multiple pronunciations per wake word are supported.
 
-```json
-{
-  "name": "hey_jarvis",
-  "format": "vs-wake-word-ctc-v1",
-  "recommended_threshold": 0.61,
-  "input": { "shape": [1, 128, 40], "feature": "log_mel" },
-  "output": { "shape": [1, 49, 52], "meaning": "frame_level_phoneme_log_probabilities" },
-  "feature_config": {
-    "sample_rate": 16000, "window_ms": 1300, "frame_ms": 25, "hop_ms": 10,
-    "n_fft": 512, "n_mels": 40, "f_min": 80.0, "f_max": 7600.0
-  },
-  "ctc": {
-    "vocab_size": 52, "blank_id": 1, "max_edit_distance": 1,
-    "wake_word_targets": [[27, 9, 15, 2, 24, 44, 5, 3, 36, 41, 15, 38]],
-    "wake_word_target_phonemes": [["h", "e", "ɪ", " ", "d", "ʒ", "ɑ", "ː", "ɹ", "v", "ɪ", "s"]]
-  },
-  "runtime": {
-    "required_hits": 2, "hit_mode": "consecutive",
-    "cooldown_ms": 2000, "high_confidence_bypass": 6.8
-  },
-  "stop_classifier": false
-}
-```
-
-Key fields:
+Key manifest fields:
 - `wake_word_targets` — phoneme ID sequences to match (multiple pronunciations allowed)
 - `wake_word_target_phonemes` — human-readable phoneme sequences for debugging
-- `max_edit_distance` — how many phoneme substitutions/insertions/deletions are tolerated
 - `runtime.required_hits` — how many consecutive matches needed to trigger (2 = double confirm)
 - `runtime.high_confidence_bypass` — skip the hit counter if confidence is very high
+- `runtime.cooldown_ms` — cooldown before the same keyword can trigger again
 - `stop_classifier` — `true` for stop-word models (different gating logic)
 
 ---
@@ -145,11 +119,11 @@ Key fields:
 
 | Dimension | microWakeWord | vsWakeWord |
 |-----------|---------------|------------|
-| Architecture | TFLite binary classification | ONNX CTC phoneme decoding + edit distance |
+| Architecture | TFLite binary classification | Native C++ phoneme-based matching |
 | Model size | 50-80KB, uint8 quantized | ~500KB |
-| Inference | 10ms frame, stride 3 | 80ms cycle, 1300ms window, 128×40 feature map |
-| Frontend | microfeatures | Log-Mel + energy gate + incremental extraction |
-| Decision | 5-frame sliding window mean | Energy gate → CTC decode → edit distance → counter/borderline confirm → cooldown |
+| Inference | 10ms frame, stride 3 | 80ms cycle, 1300ms window |
+| Frontend | microfeatures | On-device feature extraction + energy gate |
+| Decision | 5-frame sliding window mean | Energy gate → phoneme matching → counter/borderline confirm → cooldown |
 | Output | Scalar 0-1 probability | Phoneme sequence with traceability |
 | Wake-word swap | Full retraining required | Manifest JSON hot-swap |
 | CPU / memory | Minimal | Significantly higher |
@@ -246,6 +220,39 @@ During idle standby with no alarm, the stop model is skipped — cutting CPU loa
 
 ---
 
+## vsWakeWord: Browser Engine vs Ava Pro's Native C++ Port
+
+The original vsWakeWord by [jxlarrea](https://github.com/jxlarrea/voice-satellite-card-integration) is a browser-based engine — it runs in JavaScript inside a web page, using WebGPU compute shaders for inference. It is designed for the Voice Satellite browser extension that runs on top of Home Assistant's web UI.
+
+Ava Pro did not wrap or bridge that JavaScript engine. We rewrote the entire vsWakeWord concept from scratch as a native C++ library for Android. Every component that the original runs in JavaScript — audio feature extraction, model inference, phoneme decoding, fuzzy matching, energy gating, confirmation logic — was independently reimplemented in C++.
+
+| Dimension | Original (Browser) | Ava Pro (Native C++) |
+|-----------|-------------------|----------------------|
+| Runtime | JavaScript in browser | Native C++ library, compiled per ABI |
+| Compute | WebGPU compute shaders | CPU (custom-stripped ONNX Runtime) |
+| Platform | Any device with a modern browser + WebGPU | Any Android 5+ device, no browser needed |
+| GPU dependency | Requires WebGPU support (many old devices don't have it) | No GPU required — runs on pure CPU, works on Android 5+ |
+| Audio pipeline | Web Audio API → JS processing | Android AudioRecord → native C++ ring buffer |
+| Feature extraction | JavaScript FFT + Mel filterbank | Native C++ implementation, incremental (only computes new frames) |
+| Energy gate | JavaScript | Native C++, with sleep buffer replay |
+| Phoneme matching | JavaScript | Native C++ |
+| False wake defense | Same multi-layer concept | Same concept, reimplemented in C++ with additional optimizations |
+| Latency | JS → WebGPU dispatch overhead | Direct native calls, zero JNI in hot path |
+| Old device support | Needs WebGPU — most Android 5-9 devices excluded | Works on everything, including 1GB RAM tablets |
+| Background operation | Browser tab must stay open | Runs as a foreground service, screen off, no browser needed |
+
+**Why a native C++ rewrite matters:**
+
+- **No browser dependency.** The original requires a browser tab with WebGPU. Many wall-mounted tablets and kiosk devices don't have WebGPU, or their browsers are too old. Ava Pro's C++ engine runs directly on the device with no browser at all.
+- **No JavaScript overhead.** JavaScript engines add GC pauses, JIT warmup, and interpretation overhead. Ava Pro's C++ pipeline has none of that — every audio chunk is processed with predictable, constant-time native code.
+- **Works as a background service.** A browser tab must stay visible and active. Ava Pro's engine runs inside a foreground service — the screen can be off, the browser closed, the device in kiosk mode, and wake word detection still works.
+- **Android 5+ compatibility.** WebGPU requires Android 12+ in most browsers. Ava Pro's C++ engine works on Android 5, including devices with 1GB RAM and no GPU acceleration.
+- **Custom-stripped ONNX Runtime.** Instead of the full 17MB ONNX library, Ava Pro ships a 3.4MB (arm64) / 2.0MB (armeabi) reduced build containing only the operators the wake word models need. Model loading is faster, memory footprint is smaller, and the binary loads quicker on low-end devices.
+
+**Same model format, completely different engine.** Both use `.ort` model files and `.json` manifests with the same phoneme target structure. But the runtime that processes those models is entirely different — one is JavaScript in a browser, the other is a ground-up C++ library.
+
+---
+
 ## Differences from Original brownard/Ava — Wake Word Engine Only
 
 Ava Pro is based on [brownard/Ava](https://github.com/brownard/Ava). This section covers only the wake word engine differences.
@@ -254,14 +261,14 @@ Ava Pro is based on [brownard/Ava](https://github.com/brownard/Ava). This sectio
 |-----------|--------------------------|----------------------|
 | Engine count | 1 (microWakeWord) | 2 (microWakeWord + vsWakeWord) |
 | microWakeWord engine | TFLite binary classification, sliding window threshold | Same engine, same 9 built-in models |
-| vsWakeWord engine | Not available | ONNX CTC phoneme decoding + edit distance + multi-layer false wake gates |
+| vsWakeWord engine | Not available | ONNX model + fully native C++ inference pipeline (FFT, CTC decode, edit distance, energy gate — all in C++) |
 | Built-in models | 9 micro (.tflite) | 9 micro (.tflite) + 3 vs (.ort) |
 | Model format (micro) | .tflite + .json | .tflite + .json (identical, V2/V3 compatible) |
-| Model format (vs) | N/A | .ort (ONNX) + .json manifest with CTC phoneme targets |
+| Model format (vs) | N/A | .ort (ONNX) + .json manifest with phoneme targets |
 | Custom model loading | DocumentTreeWakeWordProvider (SAF folder picker in Settings) | In-app import (Wake Word Library) + APK assets injection — see [Custom Wake Words](Custom-Wake-Words) |
 | False wake defense | Threshold only (single layer) | Threshold (micro) or multi-layer gates (vs) |
-| Inference runtime | TensorFlow Lite | TensorFlow Lite + ONNX Runtime (reduced build, CPU EP only) |
-| CPU / memory footprint | Minimal | Minimal (micro) or significantly higher (vs) |
+| Inference runtime | TensorFlow Lite | TensorFlow Lite + ONNX Runtime (custom stripped build) + native C++ pipeline |
+| CPU / memory footprint | Minimal | Minimal (micro) or moderate (vs, sleeps during silence) |
 
 ### Why Ava Pro runs faster than the original
 
@@ -279,17 +286,17 @@ When using the vsWakeWord engine, the energy gate completely bypasses ONNX infer
 
 When the energy gate transitions from closed to open (someone starts speaking), Ava Pro replays the last ~1 second of buffered audio through the ONNX model in a single batch. This means the beginning of the wake word — which happened while the gate was still deciding — is not lost. The user experiences instant wake detection without waiting for the model to warm up from silence.
 
-**4. Incremental feature extraction.**
+**4. Incremental feature extraction in native C++.**
 
-vsWakeWord extracts log-Mel features from audio. Instead of recomputing the full feature window every chunk, Ava Pro shifts the existing feature buffer and only computes the new frames. On a 1300ms window with 80ms chunks, this means computing ~6 new frames instead of ~128 every cycle — a 20x reduction in FFT work.
+vsWakeWord extracts log-Mel features from audio in C++. Instead of recomputing the full feature window every chunk, the engine shifts the existing feature buffer and only computes the new frames. On a 1300ms window with 80ms chunks, this means computing ~6 new frames instead of ~128 every cycle — a 20x reduction in FFT work, all in native code.
 
 **5. Adaptive gain normalization.**
 
 vsWakeWord applies a smooth adaptive gain to normalize voice volume before inference. This means the model sees consistently-leveled audio regardless of distance or microphone sensitivity. Consistent input means the CTC confidence scores are more stable, which means the confirmation gates reach their threshold in fewer attempts — faster triggering with fewer false rejects.
 
-**6. ONNX Runtime is a stripped build.**
+**6. Custom-stripped ONNX Runtime.**
 
-The ONNX Runtime shipped with Ava Pro is a custom reduced build — only the CPU execution provider, no GPU/NNAPI delegates, no training APIs. This makes model loading and session creation faster, and the native library is smaller to load into memory. The tradeoff is no hardware acceleration, but for wake-word-sized models the CPU path is already fast enough and avoids the latency and compatibility issues of GPU/NNAPI on fragmented Android devices.
+The ONNX Runtime shipped with Ava Pro is a custom reduced build — only the CPU execution provider, no GPU/NNAPI delegates, no training APIs. The native library is ~3.4MB (arm64) / ~2.0MB (armeabi) instead of the official 17MB. Model loading and session creation are faster, and the smaller binary loads into memory quicker on low-end devices. The tradeoff is no hardware acceleration, but for wake-word-sized models the CPU path is already fast enough and avoids the latency and compatibility issues of GPU/NNAPI on fragmented Android devices.
 
 **Net effect:** On a typical device in idle standby, Ava Pro's wake-word CPU usage is lower than the original because stop-word inference is skipped. When someone speaks, vsWakeWord's energy gate + buffered replay + incremental features make detection feel instant despite the heavier model. The microWakeWord engine path matches the original's speed; the vsWakeWord path trades higher peak CPU for smarter gating and faster perceived response.
 

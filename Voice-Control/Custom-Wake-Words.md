@@ -206,7 +206,7 @@ If `personal_samples/*.wav` or `negative_samples/*.wav` exist in the folder, the
 
 vsWakeWord supports manifest JSON hot-swap. To create a custom wake word:
 
-1. **Train a CTC model** using the vsWakeWord training pipeline (PyTorch → ONNX export)
+1. **Train a model** using the vsWakeWord training pipeline (PyTorch → ONNX export)
 2. **Create a manifest JSON** with your phoneme targets:
    ```json
    {
