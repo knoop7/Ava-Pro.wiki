@@ -427,6 +427,119 @@ adb shell settings put system kill_background_services_list "com.example.ava,com
 
 Ava does this automatically when it detects the Gecko pack is installed. You only need to run these manually if the automatic setup fails.
 
+### Check Gecko Pack Installation
+
+```bash
+adb shell pm list packages | grep ava
+```
+
+Check version numbers:
+
+```bash
+adb shell dumpsys package com.example.ava | grep -E "versionName|versionCode"
+adb shell dumpsys package com.example.ava.gecko | grep -E "versionName|versionCode"
+```
+
+### Show Browser (Manual Handoff Test)
+
+Same signal the main app sends to the Gecko pack. Useful when the UI is stuck but ADB still works:
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.SHOW_BROWSER \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge \
+  --es url "https://homeassistant.local:8123/lovelace/0"
+```
+
+Replace the URL with your HA dashboard URL. The overlay stays visible until you send HIDE or DESTROY.
+
+### Hide Browser (Overlay Off, Renderer Kept Alive)
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.HIDE_BROWSER \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge
+```
+
+### Destroy Browser (Full Teardown)
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.DESTROY_BROWSER \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge
+```
+
+### Navigate to Another URL (Browser Already Open)
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.NAVIGATE \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge \
+  --es url "https://example.com/new-page"
+```
+
+### Force Reload Current Page
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.FORCE_REFRESH \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge
+```
+
+### Clear Browsing Data
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.CLEAR_CACHE \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge
+```
+
+### Restore Browser After Returning from Settings
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.RESTORE_FROM_SETTINGS \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge
+```
+
+### Refresh Dark Mode
+
+```bash
+adb shell am start \
+  -a com.example.ava.gecko.action.REFRESH_DARK_MODE \
+  -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge
+```
+
+### Uninstall Gecko Engine Pack Only
+
+Keeps the main app and all settings intact:
+
+```bash
+adb shell pm uninstall com.example.ava.gecko
+```
+
+Then reinstall via Ava: Browser settings -> Gecko engine -> download and install.
+
+### Force-Stop Gecko Process
+
+```bash
+adb shell am force-stop com.example.ava.gecko
+```
+
+The main app will restart it on the next browser show signal.
+
+### Gecko Debug Logcat
+
+```bash
+adb logcat -s BrowserEngine WebViewService VoiceSatelliteService GeckoBrowserBridge
+```
+
+### Check Crash Log
+
+```bash
+adb shell cat /sdcard/ava_crash_log.txt
+```
+
 ---
 
 ## Echo Show Specific Commands
@@ -667,6 +780,18 @@ echo "Ava should now appear in Home Assistant ESPHome integrations."
 | Check for update | `am broadcast -a com.example.ava.ACTION_CHECK_UPDATE` | No |
 | Show update dialog | `am start -a com.example.ava.action.SHOW_UPDATE -n com.example.ava/.MainActivity` | No |
 | Show update dialog (extra) | `am start -n com.example.ava/.MainActivity --ez show_update true` | No |
+| Gecko: show browser | `am start -a com.example.ava.gecko.action.SHOW_BROWSER -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge --es url "URL"` | No |
+| Gecko: hide browser | `am start -a com.example.ava.gecko.action.HIDE_BROWSER -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
+| Gecko: destroy browser | `am start -a com.example.ava.gecko.action.DESTROY_BROWSER -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
+| Gecko: navigate | `am start -a com.example.ava.gecko.action.NAVIGATE -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge --es url "URL"` | No |
+| Gecko: force refresh | `am start -a com.example.ava.gecko.action.FORCE_REFRESH -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
+| Gecko: clear cache | `am start -a com.example.ava.gecko.action.CLEAR_CACHE -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
+| Gecko: restore from settings | `am start -a com.example.ava.gecko.action.RESTORE_FROM_SETTINGS -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
+| Gecko: refresh dark mode | `am start -a com.example.ava.gecko.action.REFRESH_DARK_MODE -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
+| Gecko: uninstall pack | `pm uninstall com.example.ava.gecko` | No |
+| Gecko: force-stop | `am force-stop com.example.ava.gecko` | No |
+| Gecko: grant overlay | `appops set com.example.ava.gecko SYSTEM_ALERT_WINDOW allow` | No (via ADB) |
+| Sync browser visible | `am broadcast -a com.example.ava.action.SYNC_BROWSER_VISIBLE --ez visible true` | No |
 
 ---
 
