@@ -44,6 +44,26 @@ Shizuku is an open-source permission management tool that grants apps elevated p
 
 > **Note:** Shizuku requires Android 7.0 (API 23) or higher. On Android 5-6, the Shizuku card is auto-hidden.
 
+### Auto-Start Shizuku on Reboot (Without Root)
+
+The official Shizuku does not survive device reboots — it must be manually restarted each time. For kiosk devices and always-on panels, this is impractical. A community fork solves this:
+
+1. Download and install the [Shizuku fork by thedjchi](https://github.com/thedjchi/Shizuku/releases) (or [pixincreate's fork](https://github.com/pixincreate/Shizuku/releases))
+2. Open the forked Shizuku, go to **Settings** and enable **Start on boot**
+3. Turn off battery optimizations for Shizuku when prompted
+4. Set up Shizuku via wireless debugging (or ADB)
+5. Connect the device to a PC with USB debugging enabled and run:
+
+```bash
+adb shell pm grant moe.shizuku.privileged.api android.permission.WRITE_SECURE_SETTINGS
+```
+
+6. Reboot the device — Shizuku will start automatically within a few seconds
+
+This grants the forked Shizuku the `WRITE_SECURE_SETTINGS` permission, allowing it to modify system settings and auto-start on boot. After reboot, Ava will detect Shizuku automatically — no manual intervention needed.
+
+> **Tip:** For kiosk devices that reboot on power loss (e.g., car head units, smart mirrors), this ensures Ava regains elevated permissions without someone physically tapping the screen.
+
 ---
 
 ## Root
