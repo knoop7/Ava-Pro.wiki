@@ -29,7 +29,7 @@
 - [[Intent-Launcher]]
 - [[ADB-Commands]]
 - [[Mod-Store]]
-  - [Mod Development](https://github.com/knoop7/Ava/wiki/Mod-Store/Development)
+  - [Mod Development](https://github.com/knoop7/Ava/wiki/Mod-Store-Development)
 
  
 ## Advanced

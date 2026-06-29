@@ -510,7 +510,7 @@ This is expected. After enable, disable, or update, the voice service restarts a
 - **On any device, to keep WiFi/ADB alive:** WiFi & ADB Keep-Alive mod
 
 ### Can I write my own mod?
-Yes. See [Mod Development](Mod-Store/Development) for the complete developer guide. Source code, build scripts, and examples are at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods).
+Yes. See [Mod Development](Mod-Store-Development) for the complete developer guide. Source code, build scripts, and examples are at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods).
 
 ---
 
