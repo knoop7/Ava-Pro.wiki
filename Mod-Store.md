@@ -44,25 +44,21 @@ Mods are lightweight Java modules that run inside Ava's process. They can expose
 ## Managing Mods
 
 ### Install a Mod
-
 1. Go to **Settings** -> **Advanced** -> **Mod Store**
 2. Find the mod in the **Available** list
 3. Tap to download
 4. The voice service will restart to apply changes
 
 ### Enable / Disable
-
 1. Find the mod in the **Installed** list
 2. Tap **Enable** or **Disable**
 3. The voice service restarts to apply changes
 
 ### Update
-
 1. Tap **Update** on an installed mod when a new version is available
 2. The voice service restarts to apply changes
 
 ### Uninstall
-
 1. Find the mod in the **Installed** list
 2. Tap **Manage** -> **Uninstall**
 3. Confirm deletion
@@ -72,7 +68,6 @@ Mods are lightweight Java modules that run inside Ava's process. They can expose
 ## Mod Configuration
 
 Some mods have configurable options. After installing a mod:
-
 1. Find the mod in the **Installed** list
 2. Tap **Manage**
 3. Configure available options
@@ -85,41 +80,58 @@ Configuration options include toggles, text fields, number inputs, and dropdown 
 ## Permissions
 
 Some mods require additional permissions:
-
 - If a mod requires a permission that hasn't been granted, it cannot be enabled
 - If permission is denied permanently, open app settings and allow the required permission for that module
 - Some mods require ADB or root access for hardware-level operations
 
 ---
 
-## Docs and Examples
+## Headless Control
 
-Mod documentation, source code, and build instructions are available at:
-- https://github.com/knoop7/ava-mods
+Mods can be enabled, disabled, and reloaded via ADB broadcast without opening the Ava UI:
+
+```bash
+# Enable a mod
+adb shell am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED --es mod_id echo_dot_led --ez mod_enabled true
+
+# Reload all enabled mods
+adb shell am broadcast -a com.example.ava.ACTION_RELOAD_MOD
+```
+
+See [Mod Development](Mod-Store/Development) for full broadcast reference.
 
 ---
 
-# Device Support Mods
+## Topics
+
+| Topic | Description |
+|-------|-------------|
+| [Mod Development](Mod-Store/Development) | Complete developer guide — manifest spec, entity types, manager API, voice pipeline, device hooks, build, publishing |
+
+---
+
+## Mod List
+
+Source: [github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods)
+
+### Device Support Mods
 
 These mods add support for specific hardware devices. Install them only on the matching device.
 
 ---
 
-## Allwinner A64 Custom
+#### Allwinner A64 Custom
 
 **Version:** 1.0.5 | **Author:** Ava
 
 Device compatibility hooks for Allwinner A64 chip devices, including Ococci tablets and smart screens.
 
-### What It Does
+**What It Does:**
+- Home key remapping — configure short press and long press actions
+- Inductor sensor support — GPIO 129 sensor for proximity-based screen toggle
+- Volume control fix — corrects volume control behavior on A64 devices
 
-The Allwinner A64 is a budget ARM chip used in many cheap Android tablets and smart screens. This mod adds hardware-specific hooks that make these devices work properly with Ava:
-
-- **Home key remapping** — configure short press and long press actions
-- **Inductor sensor support** — GPIO 129 sensor for proximity-based screen toggle
-- **Volume control fix** — corrects volume control behavior on A64 devices
-
-### Configuration
+**Configuration:**
 
 | Setting | Options | Default |
 |---------|---------|---------|
@@ -127,8 +139,7 @@ The Allwinner A64 is a budget ARM chip used in many cheap Android tablets and sm
 | Home Key Long Press | screen_toggle, voice_wake, service_toggle, none | voice_wake |
 | Inductor Sensor (GPIO 129) | screen_toggle, none | screen_toggle |
 
-### How to Use
-
+**How to Use:**
 1. Install on an Allwinner A64 device (Ococci tablet, smart screen, etc.)
 2. Configure home key actions in mod settings
 3. The inductor sensor automatically toggles the screen when triggered
@@ -136,39 +147,33 @@ The Allwinner A64 is a budget ARM chip used in many cheap Android tablets and sm
 
 ---
 
-## Echo Show Support
+#### Echo Show Support
 
 **Version:** 1.0.0 | **Author:** Ava
 
 Device compatibility hooks for Amazon Echo Show models.
 
-### What It Does
-
-Amazon Echo Show devices run a customized Android system that does not behave like standard Android. This mod adds the necessary hooks to make Ava run properly on Echo Show hardware:
-
+**What It Does:**
 - Corrects audio routing for Echo Show's speaker and microphone
 - Handles Echo Show-specific display behavior
 - Enables Ava to function as a voice satellite on Echo Show devices
 
-### How to Use
-
+**How to Use:**
 1. Install on an Amazon Echo Show device that has been set up for Android app installation
 2. No configuration needed, the mod applies hooks automatically
 3. No Home Assistant entities are exposed, this mod operates at the device level
 
 ---
 
-## Facebook Portal
+#### Facebook Portal
 
 **Version:** 1.1.3 | **Author:** Ava
 
-Exposes Facebook Portal hardware sensors and controls to Home Assistant through Ava. Sensor logic is adapted from the [portal-ha-bridge](https://github.com/RoadRunner-1024/portal-ha-bridge) project, without requiring MQTT.
+Exposes Facebook Portal hardware sensors and controls to Home Assistant through Ava. Sensor logic adapted from the [portal-ha-bridge](https://github.com/RoadRunner-1024/portal-ha-bridge) project, without requiring MQTT.
 
-### Supported Devices
+**Supported Devices:** Facebook Portal family on Android 9-10: Portal (10"), Portal Mini, Portal+ (1st and 2nd gen).
 
-Facebook Portal family on Android 9-10: Portal (10"), Portal Mini, Portal+ (1st and 2nd gen).
-
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 All features are disabled by default. Enable each one in the mod settings before it appears in Home Assistant.
 
@@ -189,26 +194,7 @@ All features are disabled by default. Enable each one in the mod settings before
 | Screen Timeout | switch | Idle screen-off timer |
 | Screen Timeout Minutes | number | 1-240 minutes, presence keeps screen awake |
 
-### Configuration
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Enable Presence | Off | Meta face-presence detection |
-| Enable Ambient Light | Off | Lux sensor |
-| Enable Light RGB | Off | Color channel sensors |
-| Enable Temperature | Off | Ambient temperature sensor |
-| Enable Tap Tilt | Off | Tap and tilt detection |
-| Enable Accelerometer | Off | Raw accelerometer data |
-| Enable Sound Level | Off | Ambient sound level (mic released during Portal calls) |
-| Enable Doorbell/Alert | Off | Synthesized tones on media stream |
-| Enable Screen Timeout | Off | Idle screen-off timer |
-| Tap Tilt Sensitivity | 4 | Detection threshold |
-| Temperature Offset | 0 | Calibration offset in degrees |
-| Screen Timeout Minutes | 5 | Idle timeout (1-240) |
-
-### Permissions
-
-These cannot be granted from the Portal UI. Use ADB or root:
+**Permissions (require ADB or root):**
 
 | Permission | Used For |
 |------------|----------|
@@ -219,31 +205,24 @@ These cannot be granted from the Portal UI. Use ADB or root:
 | WRITE_SETTINGS | Brightness control |
 | SYSTEM_ALERT_WINDOW | Background overlay access |
 
-### Setup
-
+**Setup:**
 1. Install the Facebook Portal mod from Settings -> Advanced -> Mod Store
 2. Download `provision.sh` from the [mod source](https://github.com/knoop7/ava-mods/tree/main/mods/devices/portal-support)
-3. Make it executable: `chmod +x provision.sh`
+3. `chmod +x provision.sh`
 4. Connect your Portal via USB and verify ADB: `adb devices`
 5. Run: `./provision.sh com.example.ava`
 6. Open mod settings and enable the features you need
 7. For presence or screen timeout, also turn on the corresponding switch in Home Assistant
 
-**Authorization options:** Manual ADB, Shizuku, or root
-
 ---
 
-## Tuya S8E
+#### Tuya S8E
 
 **Version:** 1.0.10 | **Author:** Ava
 
 Device support for Tuya S8E smart screens with screen backlight control, small display control, and climate readings.
 
-### What It Does
-
-The Tuya S8E is a smart home panel with a main display and a small secondary display. This mod exposes both displays and the built-in climate sensors to Home Assistant.
-
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 | Entity | Type | Description |
 |--------|------|-------------|
@@ -255,8 +234,7 @@ The Tuya S8E is a smart home panel with a main display and a small secondary dis
 | Reset Rotary Position | button | Reset the rotary position counter |
 | Gesture Direction | text_sensor | Detected gesture direction |
 
-### How to Use
-
+**How to Use:**
 1. Install on a Tuya S8E device
 2. No configuration needed, all entities appear automatically in Home Assistant
 3. Control backlights from HA switches
@@ -265,17 +243,13 @@ The Tuya S8E is a smart home panel with a main display and a small secondary dis
 
 ---
 
-## YX LED Controller
+#### YX LED Controller
 
 **Version:** 1.0.0 | **Author:** slovebj
 
 LED and motion sensor support for YX M5612 devices.
 
-### What It Does
-
-The YX M5612 is a device with RGB LED indicators and a motion sensor. This mod exposes all three LED channels and the motion sensor to Home Assistant.
-
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 | Entity | Type | Description |
 |--------|------|-------------|
@@ -284,8 +258,7 @@ The YX M5612 is a device with RGB LED indicators and a motion sensor. This mod e
 | Green LED | switch | Toggle green LED |
 | Motion Sensor | binary_sensor | PIR motion detection |
 
-### How to Use
-
+**How to Use:**
 1. Install on a YX M5612 device
 2. No configuration needed, all entities appear automatically in Home Assistant
 3. Toggle individual LED colors from HA switches
@@ -293,49 +266,40 @@ The YX M5612 is a device with RGB LED indicators and a motion sensor. This mod e
 
 ---
 
-# Feature Mods
+### Feature Mods
 
 These mods add general-purpose features that work on any compatible Android device.
 
 ---
 
-## Flashlight
+#### Flashlight
 
 **Version:** 1.0.0 | **Author:** Ava
 
 Control the device flashlight (camera flash) from Home Assistant.
 
-### What It Does
-
-Uses the Camera2 API to control the rear camera flash unit as a flashlight. Falls back gracefully if no flashlight hardware is available.
-
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 | Entity | Type | Description |
 |--------|------|-------------|
 | Toggle Flashlight | button | Toggle the flashlight on/off |
 
-### Requirements
+**Requirements:** Android 5.0+ (API 21) with Camera2 API, Camera permission, Physical flashlight hardware
 
-- Android 5.0+ (API 21) with Camera2 API
-- Camera permission
-- Physical flashlight hardware
-
-### How to Use
-
+**How to Use:**
 1. Install on any device with a flashlight
 2. Grant camera permission if prompted
 3. Toggle the flashlight from the HA button entity
 
 ---
 
-## GPS Location
+#### GPS Location
 
 **Version:** 1.3.0 | **Author:** Ava
 
 Exposes device GPS location to Home Assistant with configurable sensors and update behavior. Includes reverse geocoding via OpenStreetMap Nominatim.
 
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 | Entity | Type | Description |
 |--------|------|-------------|
@@ -346,7 +310,7 @@ Exposes device GPS location to Home Assistant with configurable sensors and upda
 | Accuracy | sensor | GPS accuracy in meters |
 | Refresh Location | button | Force a location update |
 
-### Configuration
+**Configuration:**
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -359,33 +323,25 @@ Exposes device GPS location to Home Assistant with configurable sensors and upda
 | Enable Speed | On | Expose speed sensor |
 | Enable Accuracy | On | Expose accuracy sensor |
 
-### Requirements
-
-- Android 5.0+ (API 21)
-- Location permission (ACCESS_FINE_LOCATION)
-- GPS or network location provider
-
-### How to Use
-
-1. Install on any device with GPS
-2. Grant location permission
-3. Configure update interval and distance threshold
-4. Enable only the sensors you need to save battery
-5. Use the Refresh button to force an immediate location update
-6. Location data appears as sensors in Home Assistant, use them in automations or dashboards
+**Requirements:** Android 5.0+ (API 21), Location permission (ACCESS_FINE_LOCATION), GPS or network location provider
 
 ---
 
-## OpenClaw (Mini)
+#### WiFi & ADB Keep-Alive
+
+**Version:** 1.1.1 | **Author:** Ava
+
+Keep WiFi and ADB debugging alive across crashes and reboots. Root preferred, Shizuku fallback.
+
+---
+
+#### OpenClaw (Mini)
 
 **Version:** 1.5.0 | **Author:** Ava
 
 A pure-Java Android AI assistant that runs as a mod inside Ava. Connects any OpenAI or Anthropic-compatible LLM to device-level tools via an agentic loop. No separate APK, no framework dependency.
 
-### What It Does
-
-OpenClaw turns your Ava device into an AI-powered assistant that can control the device itself. It connects to any LLM API (OpenAI, Anthropic, OpenRouter, local models) and gives the AI tools to:
-
+**What It Does:**
 - Execute shell commands and Termux scripts
 - Automate UI interactions via Accessibility Service (click, scroll, type, screenshot)
 - Read and write files on the device
@@ -394,9 +350,7 @@ OpenClaw turns your Ava device into an AI-powered assistant that can control the
 - Schedule recurring tasks via cron
 - Maintain persistent memory and learn skills
 
-### Channels
-
-OpenClaw can receive commands from multiple channels simultaneously:
+**Channels:**
 
 | Channel | Description |
 |---------|-------------|
@@ -405,7 +359,7 @@ OpenClaw can receive commands from multiple channels simultaneously:
 | Telegram | Bot channel with long-polling |
 | QQ | QQ Bot channel (sandbox supported) |
 
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 | Entity | Type | Description |
 |--------|------|-------------|
@@ -415,7 +369,7 @@ OpenClaw can receive commands from multiple channels simultaneously:
 | Total Tokens | text_sensor | Cumulative token usage |
 | Clear Memory | button | Clear all persistent memory |
 
-### Configuration
+**Configuration:**
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -435,16 +389,9 @@ OpenClaw can receive commands from multiple channels simultaneously:
 | Web Console Enabled | On | Enable local web console |
 | Web Console Password | openclaw | Web console password |
 
-### Requirements
+**Requirements:** Android 9+ (API 28), Ava app installed, Internet permission. Optional: Shizuku or root for shell commands, Accessibility service for UI automation.
 
-- Android 9+ (API 28)
-- Ava app installed
-- Internet permission (for LLM API calls)
-- Optional: Shizuku or root for shell commands
-- Optional: Accessibility service for UI automation
-
-### How to Use
-
+**How to Use:**
 1. Install the OpenClaw mod
 2. Configure your LLM provider, API key, and model in mod settings
 3. Optionally configure Telegram, QQ, or web console channels
@@ -455,43 +402,32 @@ OpenClaw can receive commands from multiple channels simultaneously:
 
 ---
 
-## Qualcomm Audio Concurrency Fix
+#### Qualcomm Audio Concurrency Fix
 
 **Version:** 1.0.0 | **Author:** pantherale0
 
 Fixes Qualcomm audio concurrency issues that block microphone access when wake sounds play during voice assistant activation.
 
-### The Problem
-
-On Qualcomm devices (ThinkSmart View and others using msm8953-snd-card-mtp), the HAL driver blocks microphone access when audio is already playing. When Ava plays a wake sound during `VOICE_ASSISTANT_STT_START`, the microphone fails with error code `-19` (ENODEV):
-
-```
-platform_stdev_check_and_update_concurrency: concurrency active 0, tx 2, rx 1, concurrency session_allowed 0
-Failed to fetch the lookup information of the device 0000000E
-ACDB-LOADER: Error: ACDB AFE returned = -19
-```
+**The Problem:**
+On Qualcomm devices (ThinkSmart View and others using msm8953-snd-card-mtp), the HAL driver blocks microphone access when audio is already playing. When Ava plays a wake sound during `VOICE_ASSISTANT_STT_START`, the microphone fails with error code `-19` (ENODEV).
 
 This mod fixes the issue by modifying the sound trigger configuration to allow concurrent audio sessions.
 
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 | Entity | Type | Description |
 |--------|------|-------------|
 | Apply Audio Fix | button | Apply the concurrency fix |
 | Fix Status | sensor | Current fix status |
 
-### Supported Devices
-
+**Supported Devices:**
 - ThinkSmart View (Android 11 via treble)
 - Other Qualcomm devices using `msm8953-snd-card-mtp` sound card
 - Run `cat /proc/asound/cards` to confirm compatibility
 
-### Requirements
+**Requirements:** Root access is required to modify system files
 
-- **Root access** is required to modify system files
-
-### How to Use
-
+**How to Use:**
 1. Install on a compatible Qualcomm device
 2. Tap **Apply Audio Fix** in mod settings or from the HA button
 3. The mod modifies `/vendor/etc/sound_trigger_platform_info.xml` and `/vendor/build.prop`
@@ -501,28 +437,20 @@ This mod fixes the issue by modifying the sound trigger configuration to allow c
 
 ---
 
-## Zigbee Gateway
+#### Zigbee Gateway
 
 **Version:** 1.1.2 | **Author:** Ava
 
 Turns your Ava device into a Zigbee coordinator gateway by bridging a USB Zigbee dongle over TCP. Supports Tuya S6E/T6E/S7E/S9E and NSPanel Pro.
 
-### What It Does
-
-This mod creates a TCP-to-Serial bridge that allows Home Assistant (or any Zigbee2MQTT/ZHA instance) to communicate with a Zigbee coordinator dongle connected to the Ava device's serial port. This is useful for:
-
-- Repurposing old Android devices as Zigbee coordinators
-- Placing the Zigbee dongle in an optimal location while running HA elsewhere
-- Using Tuya smart panels (S6E, T6E, S7E, S9E, NSPanel Pro) as Zigbee gateways
-
-### Entities Exposed to Home Assistant
+**Entities Exposed to Home Assistant:**
 
 | Entity | Type | Description |
 |--------|------|-------------|
 | Zigbee Status | binary_sensor | TCP server running status |
 | Zigbee Restart | button | Restart the TCP server |
 
-### Configuration
+**Configuration:**
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -533,14 +461,9 @@ This mod creates a TCP-to-Serial bridge that allows Home Assistant (or any Zigbe
 | Auto Start | On | Start the bridge automatically when Ava starts |
 | RTS/CTS Flow | Off | Hardware flow control |
 
-### Requirements
+**Requirements:** Android device with USB host or serial port access, Root access for serial port access, Zigbee coordinator dongle (CC2652, ConBee, EZSP, etc.)
 
-- Android device with USB host or serial port access
-- Root access for serial port access (typically `/dev/ttyUSB*`)
-- Zigbee coordinator dongle (CC2652, ConBee, EZSP, etc.)
-
-### How to Use
-
+**How to Use:**
 1. Install the Zigbee Gateway mod
 2. Connect your Zigbee dongle to the device (USB or built-in serial)
 3. Configure the serial port path, baud rate, and TCP port in mod settings
@@ -551,34 +474,29 @@ This mod creates a TCP-to-Serial bridge that allows Home Assistant (or any Zigbe
 
 ---
 
-# FAQ
+## FAQ
 
 ### Mod Store shows no mods?
-
 1. Tap **Refresh** to check for available mods
 2. Check network connection
 3. Mods may not be available for your device
 
 ### Mod installation failed?
-
 1. Check network access
 2. Check repository URL
 3. Check module configuration
 4. Try again later
 
 ### Mod won't enable?
-
 1. Check if the mod requires additional permissions
 2. Grant the required permission
 3. If permission was denied permanently, open app settings and allow it
 4. Some mods require root or ADB provisioning
 
 ### Voice service restarts after mod changes?
-
 This is expected. After enable, disable, or update, the voice service restarts automatically to apply changes. This ensures the mod is properly loaded or unloaded.
 
 ### Which mods should I install?
-
 - **On a Facebook Portal:** Facebook Portal mod
 - **On a Tuya S8E:** Tuya S8E mod
 - **On an Allwinner A64 tablet:** Allwinner A64 Custom mod
@@ -589,10 +507,10 @@ This is expected. After enable, disable, or update, the voice service restarts a
 - **On a Qualcomm device with audio issues:** Qualcomm Audio Concurrency Fix
 - **On a device with a Zigbee dongle:** Zigbee Gateway mod
 - **On any device, for AI assistant capabilities:** OpenClaw (Mini) mod
+- **On any device, to keep WiFi/ADB alive:** WiFi & ADB Keep-Alive mod
 
 ### Can I write my own mod?
-
-Yes. Mod source code, build scripts, and documentation are available at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods). Each mod is a Java JAR with a manifest.json that declares its entities, configuration, and entry point.
+Yes. See [Mod Development](Mod-Store/Development) for the complete developer guide. Source code, build scripts, and examples are at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods).
 
 ---
 

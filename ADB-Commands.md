@@ -627,6 +627,159 @@ adb shell am broadcast -a com.example.ava.action.SIDEBAR_COMMAND \
 
 ---
 
+## Headless Settings Commands
+
+Apply Ava settings remotely via ADB broadcast — no UI interaction needed. Supports JSON patch, file-based, and single-value modes. Useful for kiosk provisioning and automation.
+
+### Apply Settings from JSON String
+
+Merge a partial JSON patch into Ava's settings stores. Only specified keys are overwritten; others remain unchanged.
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es settings_json '{"microphone":{"voicePrintEnabled":true},"sendspin":{"enabled":true,"serverUrl":"ws://192.168.1.10:8927"}}'
+```
+
+**Supported top-level store keys:**
+
+| Store Key | Description |
+|-----------|-------------|
+| `microphone` | Microphone settings (noise suppression, echo cancellation, gain, voiceprint, etc.) |
+| `player` | Media player settings |
+| `experimental` | Experimental features |
+| `sendspin` | SendSpin (Music Assistant) settings |
+| `voice_channel` | Voice channel settings |
+| `screensaver` | Screensaver settings |
+| `voice_satellite` | Voice satellite settings |
+
+### Apply Settings from File
+
+Push a JSON file to the device, then apply:
+
+```bash
+adb push ava_headless.json /sdcard/ava_headless.json
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es settings_file /sdcard/ava_headless.json
+```
+
+Allowed file locations: app data dir, external app dir, `/sdcard/`, `/storage/emulated/0/`. Paths containing `..` are rejected.
+
+### Apply Single Setting by Path
+
+Set one value using a dot path (`store.field`):
+
+```bash
+# Boolean
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es setting_path microphone.voicePrintEnabled --ez setting_bool true
+
+# Integer
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es setting_path sendspin.volumeLevel --ei setting_int 80
+
+# Float
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es setting_path microphone.gain --ef setting_float 1.5
+
+# String
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es setting_path sendspin.serverUrl --es setting_string "ws://192.168.1.10:8927"
+
+# JSON value (lists, maps, enums)
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es setting_path microphone.wakeWords --es setting_json '["okay_nabu","hey_jarvis"]'
+```
+
+Alternatively, use `setting_store` + `setting_key` instead of `setting_path`:
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es setting_store microphone --es setting_key voicePrintEnabled --ez setting_bool true
+```
+
+### Restart Control
+
+By default, Ava restarts the voice satellite and/or SendSpin session automatically when settings changes require it. Control this behavior:
+
+| Extra | Type | Default | Description |
+|-------|------|---------|-------------|
+| `no_restart` | Boolean | `false` | Skip all restarts |
+| `restart_satellite` | Boolean | auto | Force restart satellite (or skip if `false`) |
+| `restart_sendspin` | Boolean | auto | Force restart SendSpin (or skip if `false`) |
+
+```bash
+# Apply settings without restarting
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es settings_json '{"microphone":{"gain":2.0}}' --ez no_restart true
+
+# Force satellite restart even if store doesn't normally trigger it
+adb shell am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es settings_json '{"player":{"volume":50}}' --ez restart_satellite true
+```
+
+**Auto-restart rules:**
+- `microphone`, `experimental`, `voice_channel`, `voice_satellite` changes → satellite restart
+- `sendspin` changes → SendSpin session restart
+- `player`, `screensaver` changes → no restart needed
+
+---
+
+## Mod Control Commands
+
+Enable, disable, and reload mods remotely via ADB broadcast. Useful for headless provisioning and automation.
+
+### Enable a Mod
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED \
+  --es mod_id echo_dot_led --ez mod_enabled true
+```
+
+### Disable a Mod
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED \
+  --es mod_id echo_dot_led --ez mod_enabled false
+```
+
+### Disable a Mod Without Restarting Satellite
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED \
+  --es mod_id echo_dot_led --ez mod_enabled false --ez no_restart true
+```
+
+### Reload a Specific Mod
+
+Forces ClassLoader refresh by disabling and re-enabling the mod. Only works on enabled mods.
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_RELOAD_MOD \
+  --es mod_id echo_dot_led
+```
+
+### Reload All Enabled Mods
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_RELOAD_MOD
+```
+
+### Reload Without Restarting Satellite
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_RELOAD_MOD --ez no_restart true
+```
+
+**Behavior:**
+- `SET_MOD_ENABLED` refreshes the registry from disk first, so manual `adb push` of mod files into `/data/data/com.example.ava/files/mods/` is picked up
+- `RELOAD_MOD` disables and re-enables the mod to force `DexClassLoader` refresh
+- Unless `no_restart=true`, the voice satellite service restarts automatically
+- If the service is not running, changes apply on next start
+
+See [Mod Store](Mod-Store) for available mod IDs and [Mod Development](Mod-Store/Development) for the full mod API.
+
+---
+
 ## Update Checker Commands
 
 Trigger the in-app update dialog remotely via ADB. Useful for kiosk devices where the screen is not easily accessible.
@@ -792,6 +945,16 @@ echo "Ava should now appear in Home Assistant ESPHome integrations."
 | Gecko: force-stop | `am force-stop com.example.ava.gecko` | No |
 | Gecko: grant overlay | `appops set com.example.ava.gecko SYSTEM_ALERT_WINDOW allow` | No (via ADB) |
 | Sync browser visible | `am broadcast -a com.example.ava.action.SYNC_BROWSER_VISIBLE --ez visible true` | No |
+| Reassert overlays | `am broadcast -a com.example.ava.action.REASSERT_FOREGROUND_OVERLAYS` | No |
+| Request sidebar settings | `am broadcast -a com.example.ava.action.REQUEST_SIDEBAR_SETTINGS` | No |
+| Sidebar command | `am broadcast -a com.example.ava.action.SIDEBAR_COMMAND --es command "CMD" --es payload ""` | No |
+| Apply settings (JSON) | `am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS --es settings_json '{"microphone":{"gain":2.0}}'` | No |
+| Apply settings (file) | `am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS --es settings_file /sdcard/ava_headless.json` | No |
+| Apply settings (single) | `am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS --es setting_path microphone.voicePrintEnabled --ez setting_bool true` | No |
+| Enable mod | `am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED --es mod_id MOD_ID --ez mod_enabled true` | No |
+| Disable mod | `am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED --es mod_id MOD_ID --ez mod_enabled false` | No |
+| Reload mod | `am broadcast -a com.example.ava.ACTION_RELOAD_MOD --es mod_id MOD_ID` | No |
+| Reload all mods | `am broadcast -a com.example.ava.ACTION_RELOAD_MOD` | No |
 
 ---
 

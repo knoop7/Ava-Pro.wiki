@@ -125,6 +125,35 @@ Go to **Settings** -> **Bluetooth**
 | Away Delay | Seconds before marking as away (min: scan interval + 1) | 120s |
 | Add Bluetooth Device | Add devices to track by MAC address | — |
 
+### Presence Alert Sound
+
+Each tracked Bluetooth device can have a custom alert sound that plays when the device's presence state changes. This is useful for notifications like "phone arrived home" or "watch left range".
+
+**Setup:** Tap the hollow bell icon next to a tracked device to open the alert sound picker.
+
+**Trigger options:**
+
+| Trigger | Description |
+|---------|-------------|
+| Nearby | Play sound when the device comes into range (was away → present) |
+| Not nearby | Play sound when the device goes out of range (was present → away) |
+
+**Sound sources:**
+
+- **System ringtones:** All system notification sounds are listed in the picker
+- **External audio:** Select any audio file from device storage via the system file picker (`+ Select External Audio`)
+- **Custom sounds:** Up to 24 custom audio URIs are persisted across sessions; previously used custom sounds appear in the picker list
+- **None:** No alert sound (default)
+
+**Behavior:**
+
+- When the trigger condition is met, the selected sound is played through the TTS audio player
+- A toast notification is shown with the device name and state (e.g., "iPhone is nearby" / "iPhone is not nearby")
+- Alert sound and trigger are stored per-device in the tracked device data
+- Custom URIs require persistable URI permission (granted automatically on file selection)
+
+**i18n:** All alert-related UI text and toast messages are localized in 6 languages (English, Chinese, German, Russian, Portuguese, Vietnamese).
+
 ### Bluetooth Proxy Settings
 
 | Setting | Description | Default |

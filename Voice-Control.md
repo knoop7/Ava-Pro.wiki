@@ -32,11 +32,13 @@ Compatible with Android 5-16.
 
 | Topic | Description |
 |-------|-------------|
+| [LLM Integration](LLM-Integration) | Claw Assistant — multi-turn tool calls, Ava device detection, voice intent map, ADB runbook, workspace persona, 50+ tools |
 | [Wake Word Engines](Wake-Word-Engines) | microWakeWord vs vsWakeWord — architecture, comparison, engine switching, visual feedback, stop words |
 | [Custom Wake Words](Custom-Wake-Words) | Import custom wake word models via in-app library or APK injection — microWakeWord and vsWakeWord formats |
 | [Voiceprint Recognition](Voiceprint) | On-device speaker identification — Manual mode (enrollment-based gating) and Automatic mode (passive learning) |
 | [Audio Event Detection](Audio-Event-Detection) | Local detection of household sounds — alarm, baby crying, doorbell, glass breaking, siren, cough, speech |
 | [Audio Configuration](Audio-Configuration) | Microphone settings, noise suppression, echo cancellation, gain, continuous conversation, subtitles, mute |
+| [Text to Speech](Text-to-Speech) | Standard vs Streaming TTS playback, whisper response, announcement, pipeline error i18n, recommended TTS engine |
 | [Settings Summary & Services](Settings-Summary) | Complete settings reference, Home Assistant services, and FAQ |
 
 ---

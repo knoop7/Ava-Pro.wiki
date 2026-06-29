@@ -151,8 +151,70 @@ When ambient light is very low (e.g., lights off at night), automatically turn o
 2. Turn on **Turn off in dark** switch
 
 **How It Works:**
-- Screen turns off when light below threshold
-- Screen turns on when light restored
+- Screen turns off when light below threshold (≤ 1.5 lx)
+- Screen turns on when light restored (≥ 10 lx)
+- Both transitions are debounced to prevent flickering
+
+**Device-Specific Screen Control (Mod Hook):**
+
+On devices where the standard Android screen-off API doesn't work (e.g., Echo Show with Fire OS), Ava delegates to a device support mod if one is installed and enabled.
+
+**Data flow:**
+
+```
+darkOffEnabled + light sensor ≤ 1.5 lx
+  → hide screensaver (remove KEEP_SCREEN_ON)
+  → ModDeviceSupport.trySleepScreenForDark()
+       → echo-show-support mod (if isSupported)
+            → Shizuku setDisplayPower(0)
+            → root input keyevent 223
+            → root input keyevent 26
+            → fallback: minimum brightness 10
+  → if mod returns false → ScreenControlUtils.setScreenOn(false)
+```
+
+**Without a mod** or on unsupported devices, `trySleepScreenForDark` returns `false` immediately and Ava uses the standard `ScreenControlUtils` — identical to behavior without any mod installed.
+
+### Echo Show Support Mod
+
+The `echo-show-support` mod (v1.1.0+) adds Shizuku/root-based screen control for Echo Show devices (crown and similar) where the standard Android API cannot turn off the display.
+
+**Requirements:**
+- Mod installed and enabled
+- Device must have **root** and/or **Shizuku** authorization
+- Screensaver enabled + "Turn off in dark" enabled
+
+**Enable via ADB (headless):**
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED \
+  --es mod_id echo-show-support --ez mod_enabled true
+```
+
+**Sleep strategy (dark detected):**
+
+1. Check Shizuku or root availability — if neither, return `false` (fall back to core)
+2. Shizuku `setDisplayPower(0)` — turns off display panel
+3. Root `input keyevent 223` (KEYCODE_SLEEP)
+4. Root `input keyevent 26` (KEYCODE_POWER) + verify `!isInteractive`
+5. Fallback: set brightness to minimum (10)
+
+**Wake strategy (light restored):**
+
+1. Shizuku `setDisplayPower(2)` — turns on display panel
+2. Root `input keyevent 26` (KEYCODE_POWER)
+3. Restore cached brightness
+
+**Limitations:**
+- Complete darkness may still be affected by ROM-level Ambient Display or clock widgets
+- The mod attempts `display power off` which is darker than brightness-only approaches
+- Strategy updates can be deployed via mod update without changing the main APK
+
+**Debug logging:**
+
+```bash
+adb logcat -s ScreensaverController EchoShowSupport ModDeviceSupport
+```
 
 ### Proximity Wake
 
