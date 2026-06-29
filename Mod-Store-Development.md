@@ -696,4 +696,138 @@ String result = modManager.updateAndReloadModSync("my-mod");
 
 ---
 
+## TWRP Provisioning
+
+Bundle Ava APK, mods, and configuration in a single TWRP zip for factory deployment. No new API needed — Ava persists all settings to DataStore via `ACTION APPLY SETTINGS` broadcast.
+
+### Zip Structure
+
+```
+twrp-ava-echo.zip
+├── system/priv-app/Ava/Ava.apk
+├── ava_mods/
+│   ├── echo-show-support/
+│   │   ├── manifest.json
+│   │   └── libs/echo-show-support.jar
+│   └── (other mods...)
+├── ava_provision.json
+└── META-INF/com/google/android/update-binary
+```
+
+### Provisioning JSON
+
+The `ava_provision.json` file is a partial JSON patch merged into Ava's DataStore. Only include keys you want to set — missing keys keep their defaults.
+
+**Supported stores:** `microphone`, `player`, `experimental`, `sendspin`, `voice_channel`, `screensaver`, `voice_satellite`
+
+```json
+{
+  "microphone": {
+    "wakeWord": "okay_nabu",
+    "wakeWords": ["okay_nabu"],
+    "micGainDb": 12,
+    "muted": false
+  },
+  "voice_satellite": {
+    "name": "echo_show_crown",
+    "serverPort": 6503,
+    "serverPortUserConfigured": true
+  },
+  "player": {
+    "enableAutoRestart": true
+  },
+  "screensaver": {
+    "darkOffEnabled": true
+  },
+  "experimental": {
+    "environmentSensorEnabled": true
+  },
+  "sendspin": {
+    "enabled": false
+  }
+}
+```
+
+**File path whitelist:** `/sdcard/`, `/storage/emulated/0/`, app data dir, app filesDir. The file must be in one of these or the broadcast will be rejected.
+
+### Mod Files
+
+Copy mod files directly to Ava's data directory (same structure as UI install):
+
+```
+/data/data/com.example.ava/files/mods/
+├── registry.json
+└── echo-show-support/
+    ├── manifest.json
+    └── libs/echo-show-support.jar
+```
+
+`registry.json`:
+
+```json
+{
+  "version": 1,
+  "mods": [
+    { "id": "echo-show-support", "version": "1.1.0", "enabled": true }
+  ]
+}
+```
+
+Fix ownership after copying (get UID from `dumpsys package com.example.ava`):
+
+```bash
+AVA_UID=$(dumpsys package com.example.ava | grep userId= | head -1 | cut -d= -f2 | tr -d ' ')
+chown -R ${AVA_UID}:${AVA_UID} /data/data/com.example.ava/files/mods/
+chmod -R 755 /data/data/com.example.ava/files/mods/
+```
+
+### First-Boot Script
+
+Place in `/data/adb/service.d/` (Magisk) or `post-fs-data.d`. Idempotent — runs once, marks completion.
+
+```bash
+#!/system/bin/sh
+MARKER=/data/local/ava_provisioned
+[ -f "$MARKER" ] && exit 0
+
+# Wait for boot
+while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done
+while ! pm path com.example.ava >/dev/null 2>&1; do sleep 2; done
+sleep 5
+
+# Permissions
+am broadcast -a com.example.ava.ACTION_GRANT_OVERLAY com.example.ava
+am broadcast -a com.example.ava.ACTION_GRANT_BLUETOOTH com.example.ava
+am broadcast -a com.example.ava.ACTION_GRANT_RECORD_AUDIO com.example.ava
+
+# Apply settings (persists to DataStore)
+am broadcast -a com.example.ava.ACTION_APPLY_SETTINGS \
+  --es settings_file /sdcard/ava_provision.json com.example.ava
+
+# Enable mods
+am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED \
+  --es mod_id echo-show-support --ez mod_enabled true com.example.ava
+
+# Start service
+am broadcast -a com.example.ava.ACTION_START_SERVICE com.example.ava
+
+touch "$MARKER"
+```
+
+### What Happens After
+
+- Settings merge into DataStore JSON files at `/data/data/com.example.ava/files/*_settings.json` — survives reboot
+- `player.enableAutoRestart: true` means `BootReceiver` auto-starts the voice satellite on every boot
+- Mods load from `registry.json` on service start
+- Re-running the script without the marker is safe — `ACTION APPLY SETTINGS` is a merge, not a replace
+
+### Gaps
+
+| Item | Status | Workaround |
+|------|--------|------------|
+| Bluetooth Proxy toggle | Stored in `bluetooth_settings` SharedPreferences, not in applier | Write XML directly: `/data/data/com.example.ava/shared_prefs/bluetooth_settings.xml` with `detect_enabled` boolean |
+| iptables / WiFi / priv-app | Not Ava's responsibility | Handle in TWRP zip install script |
+
+---
+
 *Back to [Mod Store](Mod-Store)*
