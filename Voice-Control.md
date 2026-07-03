@@ -43,4 +43,24 @@ Compatible with Android 5-16.
 
 ---
 
+## On-Device TTS & STT Engines
+
+Ava ships with two self-developed voice engine mods that run entirely on the Android device — no separate server, no cloud dependency for STT:
+
+| Engine | Protocol | Port | Description |
+|--------|----------|------|-------------|
+| **HA Edge TTS** | Wyoming TTS | 10301 | Cloud-based TTS using Microsoft Edge TTS voices. 400+ voices in 40+ languages. Natural neural voices without API costs. |
+| **HA STT Engine** | Wyoming STT | 10300 | Offline speech recognition using SenseVoice model. Supports zh / en / ja / ko / Cantonese. ~230MB model download. |
+
+Both mods expose Wyoming protocol servers for Home Assistant auto-discovery via mDNS. Install them from the [Mod Store](Mod-Store) — see the [Mod Catalog](Mod-Store-Catalog) for full details, configuration, and setup instructions.
+
+**Setup:**
+1. Install **HA Edge TTS** and/or **HA STT Engine** from Settings -> Advanced -> Mod Store
+2. For STT, download the model (~230MB) in mod settings
+3. In Home Assistant, add the **Wyoming Protocol** integration
+4. Connect to the Ava device IP on port `10301` (TTS) or `10300` (STT)
+5. Select the engine in your voice assistant pipeline
+
+---
+
 *Back to [Home](Home)*

@@ -40,13 +40,19 @@ ava-mods/
 | `name` | string | Yes | Display name |
 | `version` | string | Yes | Semantic version (e.g. `"1.0.0"`) |
 | `author` | string | No | Author name |
-| `description` | string | No | Short description |
+| `description` | string | No | Short one-line description shown in mod list |
+| `detail_description` | string | No | Longer description shown in mod detail view |
 | `icon` | string | No | MDI icon name (default: `mdi:puzzle`) |
 | `libs` | array | No | JAR/SO files to load (e.g. `["libs/mydevice.jar"]`) |
 | `manager` | string | No | Manager class fully-qualified name |
 | `voice_pipeline` | boolean | No | Opt-in to voice pipeline events (default: `false`) |
+| `overlay_z_order` | boolean | No | Opt-in to overlay z-order hook for global tint overlays (default: `false`) |
+| `overlay_below_voice` | boolean | No | Opt-in to media-style overlay above dashboard but below voice/notification layers (default: `false`) |
+| `playback_reference` | boolean | No | Opt-in to playback-reference hooks for software AEC (default: `false`) |
+| `ble_adv_proxy` | boolean | No | Opt-in to BLE ADV proxy protocol (see BLE ADV Proxy API below, default: `false`) |
 | `permissions` | array | No | Android permission tokens (aliases or full names) |
 | `config` | array | No | Configuration items (see Config Items below) |
+| `status_panel` | array | No | Status panel items for model download / management UI (see Status Panel below) |
 | `entities` | array | Yes | Entity definitions (see Entity Types below) |
 | `jar_hash` | string | No | MD5 hash of JAR file (used for update detection) |
 
@@ -314,6 +320,97 @@ Config values are resolved as `defaults + userOverrides`, sanitized per type, an
 
 ---
 
+## Status Panel
+
+The `status_panel` array defines rich UI cards in the mod settings screen. Currently supports `download_strip` type — a progress card for model downloads (e.g. STT model, TTS voices) with phase-aware action buttons.
+
+### Status Panel Item Fields
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `type` | string | Yes | `"download_strip"` |
+| `label` | string | Yes | Card title (e.g. `"SenseVoice Model"`) |
+| `description` | string | No | Card subtitle (e.g. `"~230MB · zh / en / ja / ko / Cantonese"`) |
+| `detail_description` | string | No | Longer description |
+| `read` | string | No | Manager method returning progress value (0-100 for download) |
+| `listener_id` | string | No | State listener ID for progress updates |
+| `status_read` | string | No | Manager method returning status text (e.g. `"ready"`, `"downloading"`) |
+| `status_listener_id` | string | No | State listener ID for status text updates |
+| `ready_keywords` | array | No | Substrings in status text meaning download complete (case-insensitive) |
+| `downloading_keywords` | array | No | Substrings meaning active download |
+| `paused_keywords` | array | No | Substrings meaning paused |
+| `error_keywords` | array | No | Substrings meaning error |
+| `inline_config_keys` | array | No | Config keys rendered below the strip in the same card (e.g. `["recognition_language"]`) |
+| `layout` | string | No | `"progress_primary"` for large % display, or omit for compact strip |
+| `actions` | array | No | Action buttons (see below) |
+
+### Action Button Fields
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `label` | string | No | Button text (can be empty for icon-only) |
+| `press` | string | Yes | Manager method to call on tap |
+| `style` | string | No | `"primary"`, `"secondary"`, or `"destructive"` |
+| `show_when` | array | No | Phases when button is visible: `idle`, `downloading`, `paused`, `ready`, `error`. Empty = always. |
+
+### Example: Model Download Card
+
+```json
+{
+  "status_panel": [
+    {
+      "type": "download_strip",
+      "label": "SenseVoice Model",
+      "description": "~230MB · zh / en / ja / ko / Cantonese",
+      "read": "getDownloadProgress",
+      "listener_id": "download_progress",
+      "status_read": "getModelStatusDisplay",
+      "status_listener_id": "model_status",
+      "ready_keywords": ["ready"],
+      "downloading_keywords": ["downloading"],
+      "paused_keywords": ["paused"],
+      "error_keywords": ["error", "failed"],
+      "inline_config_keys": ["recognition_language"],
+      "actions": [
+        {
+          "label": "",
+          "press": "downloadModel",
+          "style": "primary",
+          "show_when": ["idle", "paused", "error"]
+        },
+        {
+          "label": "",
+          "press": "pauseDownload",
+          "style": "secondary",
+          "show_when": ["downloading"]
+        },
+        {
+          "label": "",
+          "press": "deleteModel",
+          "style": "destructive",
+          "show_when": ["ready", "idle", "paused", "error"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Manager Methods for Status Panel
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `getDownloadProgress` | `() → float` | Download progress 0-100 |
+| `getModelStatusDisplay` | `() → String` | Status text for phase detection (matched against keywords) |
+| `getModelStatus` | `() → String` | Raw status (optional, for diagnostics) |
+| `downloadModel` | `()` | Start or resume download |
+| `pauseDownload` | `()` | Pause active download |
+| `deleteModel` | `()` | Delete downloaded model |
+
+Ava polls `read` (progress) and `status_read` (status) at regular intervals. The status text is matched against `ready_keywords`, `downloading_keywords`, `paused_keywords`, and `error_keywords` to determine the current phase. Action buttons are shown/hidden based on `show_when` matching the current phase.
+
+---
+
 ## Action Format
 
 Actions use `methodName:arg1,arg2,arg3` format. Ava coerces the argument type based on the value:
@@ -506,6 +603,203 @@ Other installed apps can receive voice pipeline events via broadcast without a m
 ```
 
 Intent extras: `event` (string) plus event-specific keys. Ava checks for external receivers via `PackageManager.queryBroadcastReceivers` — if none found, no broadcast is sent.
+
+---
+
+## BLE ADV Proxy API
+
+Opt-in hook for building a raw BLE advertising proxy mod (Android port of [esphome-ble_adv_proxy](https://github.com/NicoIIT/esphome-ble_adv_proxy) for [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv)).
+
+When enabled, Ava:
+- Registers ESPHome services (`setup_svc_v0`, `adv_svc`, `adv_svc_v1`) on behalf of the mod
+- Forwards BLE scan results to the mod
+- Provides a `BleAdvHostApi` object for firing HA events and running exclusive BLE transmit windows
+- Pauses its own BLE scanning and presence advertising during the mod's transmit windows
+
+### Opt-in (both required)
+
+1. Set `"ble_adv_proxy": true` in manifest.json
+2. Manager implements the lifecycle and service-call methods below
+
+### Manifest
+
+```json
+{
+  "id": "ble-adv-proxy",
+  "name": "BLE ADV Proxy",
+  "version": "0.1.2",
+  "ble_adv_proxy": true,
+  "manager": "com.ava.mods.bleadv.BleAdvProxyManager",
+  "libs": ["libs/ble-adv-proxy-manager.jar"],
+  "permissions": [
+    "bluetooth",
+    "bluetooth_scan",
+    "bluetooth_connect",
+    "bluetooth_advertise"
+  ]
+}
+```
+
+### BleAdvHostApi
+
+Ava passes a `BleAdvHostApi` instance to the manager's `onEspHomeConnected` method. The mod stores it and calls its methods to fire HA events and run BLE transmit.
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `fireHomeassistantEvent` | `(String service, Map<String, String> data)` | Fire a HA event (e.g. `esphome.ble_adv.raw_adv`) with key-value data |
+| `runExclusiveTransmit` | `(Runnable task)` | Run a blocking BLE transmit with proxy scan and presence ADV paused. Blocks the calling thread until the exclusive window completes. |
+| `enqueueExclusiveTransmit` | `(Runnable task, Runnable onComplete)` | Queue async exclusive BLE work. Returns immediately; `onComplete` runs after the window closes. |
+| `isExclusiveActive` | `() → boolean` | Whether an exclusive BLE window is currently active |
+
+### Manager Methods (called by Ava via reflection)
+
+| Method | Signature | When Called |
+|--------|-----------|-------------|
+| `getInstance` | `(Context) → BleAdvProxyManager` | Singleton access — Ava gets the manager instance |
+| `isBleAdvProxySupported` | `(Context) → boolean` | During binding — return `false` to disable the mod |
+| `isFeatureEnabled` | `(Context) → boolean` | During binding — return `false` if user disabled the feature in config |
+| `onEspHomeConnected` | `(Context, String deviceName, BleAdvHostApi hostApi)` | ESPHome session established — store `hostApi` for later use |
+| `onEspHomeDisconnected` | `(Context)` | ESPHome session ended — clear state, stop transmit |
+| `onHomeassistantServicesSubscribed` | `(Context)` | HA subscribed to homeassistant services — scan forwarding can begin |
+| `onScanResult` | `(Context, String mac, int rssi, byte[] raw)` | Each BLE scan result with raw ADV bytes (≥5 bytes, ≤31 bytes). Only called when HA services are subscribed and no exclusive transmit is active. |
+| `onServiceCall` | `(Context, String serviceName, Map<String, Object> args)` | ESPHome service call from HA — dispatch to `setup_svc_v0`, `adv_svc`, or `adv_svc_v1` |
+| `getAdapterName` | `(Context) → String` | Resolve adapter name for logging (optional — falls back to device name) |
+| `applyConfig` | `(String key, String value)` | Config key-value sync from Ava |
+| `onDestroy` | `()` | Mod being unloaded — clean up resources |
+
+### ESPHome Services (auto-registered by Ava core)
+
+Ava registers these services on behalf of the mod. HA calls them via `esphome.<service_name>`:
+
+| Service | Args | Description |
+|---------|------|-------------|
+| `setup_svc_v0` | `ignored_duration` (float), `ignored_cids` (int[]), `ignored_macs` (string[]) | Configure dedup filter: ignore duration in ms, company IDs to skip, MAC addresses to skip |
+| `adv_svc` | `raw` (string hex), `duration` (float ms) | Legacy transmit — internally mapped to `adv_svc_v1` with `repeat=3` |
+| `adv_svc_v1` | `raw` (string hex), `duration` (float ms), `repeat` (float), `ignored_advs` (string[]), `ignored_duration` (float ms) | Full transmit: raw ADV hex, burst duration, repeat count, echo-ignore list, echo-ignore duration |
+
+### HA Event
+
+The mod fires `esphome.ble_adv.raw_adv` events for scanned BLE broadcasts:
+
+| Key | Value |
+|-----|-------|
+| `raw` | Hex string of raw ADV bytes |
+| `orig` | Source MAC address (uppercase) |
+
+### Exclusive BLE Window
+
+Android cannot safely overlap BLE scanning, presence advertising, and raw ADV transmit. Use `runExclusiveTransmit` or `enqueueExclusiveTransmit` for all ADV transmit — Ava handles pausing and resuming its own BLE operations around the call. During an exclusive window, `onScanResult` is not forwarded to the mod.
+
+### Java Manager Example
+
+```java
+public class BleAdvProxyManager {
+    private static volatile BleAdvProxyManager instance;
+    private volatile Object hostApi; // BleAdvHostApi, passed by Ava
+    private volatile boolean haServicesReady = false;
+    private volatile boolean setupDone = false;
+
+    public static BleAdvProxyManager getInstance(Context context) {
+        if (instance == null) {
+            synchronized (BleAdvProxyManager.class) {
+                if (instance == null) instance = new BleAdvProxyManager();
+            }
+        }
+        return instance;
+    }
+
+    public boolean isBleAdvProxySupported(Context ctx) { return true; }
+    public boolean isFeatureEnabled(Context ctx) { return true; }
+    public boolean isProxyReady() { return haServicesReady && setupDone; }
+
+    public void onEspHomeConnected(Context ctx, String deviceName, Object hostApi) {
+        this.hostApi = hostApi;
+    }
+
+    public void onEspHomeDisconnected(Context ctx) {
+        hostApi = null;
+        haServicesReady = false;
+        setupDone = false;
+    }
+
+    public void onHomeassistantServicesSubscribed(Context ctx) {
+        haServicesReady = true;
+    }
+
+    public void onScanResult(Context ctx, String mac, int rssi, byte[] raw) {
+        if (!haServicesReady || !setupDone) return;
+        // Dedup, parse, fire esphome.ble_adv.raw_adv event
+        Map<String, String> payload = new HashMap<>();
+        payload.put("raw", toHex(raw));
+        payload.put("orig", mac.toUpperCase());
+        fireHomeassistantEvent("esphome.ble_adv.raw_adv", payload);
+    }
+
+    public void onServiceCall(Context ctx, String serviceName, Map<String, Object> args) {
+        switch (serviceName) {
+            case "setup_svc_v0": handleSetup(args); break;
+            case "adv_svc":      handleAdvertiseV0(args); break;
+            case "adv_svc_v1":   handleAdvertiseV1(args); break;
+        }
+    }
+
+    private void handleSetup(Map<String, Object> args) {
+        // Configure dedup cache from ignored_duration, ignored_cids, ignored_macs
+        setupDone = true;
+    }
+
+    private void handleAdvertiseV1(Map<String, Object> args) {
+        String raw = String.valueOf(args.get("raw"));
+        int durationMs = Math.max(32, (int) readFloat(args, "duration", 100f));
+        int repeat = Math.max(1, (int) readFloat(args, "repeat", 1f));
+        byte[] rawBytes = fromHex(raw);
+        for (int i = 0; i < repeat; i++) {
+            enqueueTransmit(rawBytes, durationMs);
+        }
+    }
+
+    private void enqueueTransmit(byte[] raw, int durationMs) {
+        Object api = hostApi;
+        if (api == null) return;
+        try {
+            Method m = api.getClass().getMethod("enqueueExclusiveTransmit",
+                Runnable.class, Runnable.class);
+            m.invoke(api, (Runnable) () -> transmitBlocking(raw, durationMs), null);
+        } catch (Exception e) {
+            // Fallback: run without exclusive window
+            transmitBlocking(raw, durationMs);
+        }
+    }
+
+    private String transmitBlocking(byte[] raw, int durationMs) {
+        // Use BluetoothLeAdvertiser with AdvertiseData from raw bytes
+        // Return error string or "" on success
+        return "";
+    }
+
+    private void fireHomeassistantEvent(String service, Map<String, String> data) {
+        Object api = hostApi;
+        if (api == null) return;
+        try {
+            Method m = api.getClass().getMethod("fireHomeassistantEvent",
+                String.class, Map.class);
+            m.invoke(api, service, data);
+        } catch (Exception e) {
+            // hostApi unavailable
+        }
+    }
+
+    public void onDestroy() {
+        hostApi = null;
+        haServicesReady = false;
+        setupDone = false;
+    }
+}
+```
+
+### Android Limitations
+
+ESP32 uses `esp_ble_gap_config_adv_data_raw()`. Android maps raw AD bytes to `AdvertiseData` (manufacturer / service data). Most ceiling-fan protocols work; exotic layouts may need device-specific hooks.
 
 ---
 
