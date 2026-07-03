@@ -98,7 +98,7 @@ adb shell am broadcast -a com.example.ava.ACTION_SET_MOD_ENABLED --es mod_id ech
 adb shell am broadcast -a com.example.ava.ACTION_RELOAD_MOD
 ```
 
-See [Mod Development](Mod-Store/Development) for full broadcast reference.
+See [Mod Development](Mod-Store-Development) for full broadcast reference.
 
 ---
 
@@ -106,8 +106,8 @@ See [Mod Development](Mod-Store/Development) for full broadcast reference.
 
 | Topic | Description |
 |-------|-------------|
-| [Mod Catalog](Mod-Store/Catalog) | All available mods with detailed descriptions, configurations, and use cases |
-| [Mod Development](Mod-Store/Development) | Complete developer guide — manifest spec, entity types, manager API, voice pipeline, device hooks, build, publishing |
+| [Mod Catalog](Mod-Store-Catalog) | All available mods with detailed descriptions, configurations, and use cases |
+| [Mod Development](Mod-Store-Development) | Complete developer guide — manifest spec, entity types, manager API, voice pipeline, device hooks, build, publishing |
 
 ---
 
@@ -134,7 +134,7 @@ See [Mod Development](Mod-Store/Development) for full broadcast reference.
 This is expected. After enable, disable, or update, the voice service restarts automatically to apply changes. This ensures the mod is properly loaded or unloaded.
 
 ### Can I write my own mod?
-Yes. See [Mod Development](Mod-Store/Development) for the complete developer guide. Source code, build scripts, and examples are at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods).
+Yes. See [Mod Development](Mod-Store-Development) for the complete developer guide. Source code, build scripts, and examples are at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods).
 
 ---
 

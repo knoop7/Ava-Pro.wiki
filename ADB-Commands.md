@@ -776,7 +776,7 @@ adb shell am broadcast -a com.example.ava.ACTION_RELOAD_MOD --ez no_restart true
 - Unless `no_restart=true`, the voice satellite service restarts automatically
 - If the service is not running, changes apply on next start
 
-See [Mod Store](Mod-Store) for available mod IDs and [Mod Development](Mod-Store/Development) for the full mod API.
+See [Mod Store](Mod-Store) for available mod IDs and [Mod Development](Mod-Store-Development) for the full mod API.
 
 ---
 
