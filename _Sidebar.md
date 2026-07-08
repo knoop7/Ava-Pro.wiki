@@ -17,6 +17,7 @@
 - [[Notification-Scenes]]
 - [[Quick-Entity]]
 - [[Sensors]]
+- [[Backup]]
  
 ## Optional Modules
  
