@@ -27,8 +27,8 @@ The Intent Launcher exposes a service in Home Assistant that can execute Android
 
 ### Enable Intent Launcher
 
-1. Go to **Settings** -> **Device Controls** -> **Diagnostic Sensors**
-2. Turn on **Android Intent Executor**
+1. Go to **Settings** -> **Experimental**
+2. Turn on **Intent Launcher**
 3. Enable **Show in Home Assistant** to expose the service
 
 ---
