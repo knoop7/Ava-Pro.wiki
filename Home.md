@@ -21,7 +21,7 @@ The foundation. Every Ava install uses these.
 - **[Notification Scenes](Notification-Scenes)** — 70+ built-in scenes, custom scene JSON, timer/alarm
 - **[Quick Entity](Quick-Entity)** — 6-slot Stream Deck panel, HA real-time slot switching
 - **[Sensors](Sensors)** — Light, magnetic, ambient noise, battery, proximity, diagnostics
-- **[Backup & Restore](Backup-Restore)** — Export/import settings and mods for device migration
+- **[Backup](Backup)** — Export/import settings and mods for device migration
 
 ---
 
