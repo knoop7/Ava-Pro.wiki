@@ -17,6 +17,7 @@ Source: [github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods)
 - [Screen Color Filter](#screen-color-filter) — global screen tint from Home Assistant
 - [Flashlight](#flashlight) — control the camera flash from Home Assistant
 - [GPS Location](#gps-location) — expose GPS to Home Assistant
+- [Sticky Note](#sticky-note) — draggable on-screen note from Home Assistant
 - [WiFi & ADB Keep-Alive](#wifi--adb-keep-alive) — keep WiFi and ADB alive across reboots
 - [OpenClaw (Mini)](#openclaw-mini) — on-device AI assistant with tool use
 - [Qualcomm Audio Concurrency Fix](#qualcomm-audio-concurrency-fix) — fix mic blocking on Qualcomm devices
@@ -27,6 +28,8 @@ Source: [github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods)
 - [Allwinner A64 Custom](#allwinner-a64-custom) — A64 tablets and smart screens
 - [Echo Show Support](#echo-show-support) — Amazon Echo Show
 - [Facebook Portal](#facebook-portal) — Portal family sensors and controls
+- [IR Blaster (ESPhome)](#ir-blaster-esphome) — IR transmitter for Home Assistant
+- [Phicomm R1](#phicomm-r1) — Phicomm R1 LED ring and voice
 - [Tuya S8E](#tuya-s8e) — Tuya S8E smart screen
 - [YX LED Controller](#yx-led-controller) — YX M5612 LED and motion
 
@@ -160,41 +163,36 @@ Android/data/com.example.ava/files/ha-stt-engine/
 
 ### BLE ADV Proxy
 
-**Version:** 0.1.2 | **Author:** Ava
+**Version:** 0.4.9 | **Author:** Ava
 
-Android port of [esphome-ble_adv_proxy](https://github.com/NicoIIT/esphome-ble_adv_proxy) for Ava + [ha-ble-adv](https://github.com/NicoIIT/ha-ble-adv). Scans nearby raw BLE broadcasts and sends control packets to ceiling fans, lamps, and other BLE-controlled devices.
+ha-ble-adv BLE proxy. Scans nearby devices and controls fans or lamps by exposing ESPHome services to Home Assistant.
 
 **What It Does:**
 - Exposes ESPHome `setup_svc_v0`, `adv_svc`, `adv_svc_v1` services to Home Assistant
-- Fires `esphome.ble_adv.raw_adv` events for scanned BLE broadcasts
+- Scans nearby raw BLE broadcasts and fires `esphome.ble_adv.raw_adv` events
 - Queued raw ADV transmit with deduped scan
 - Optional adapter name sensor for multi-proxy setups
+- Disables Ava's built-in Bluetooth proxy when enabled (this mod owns BLE scan/TX)
 
 **Use Case:**
 You have BLE-controlled ceiling fans or lamps that use raw BLE advertising protocols (the kind ha-ble-adv targets). Instead of buying an ESP32 proxy for each room, an Ava device already in that room can act as the BLE ADV proxy. Home Assistant's ha-ble-adv integration talks to Ava over ESPHome services, exactly like an ESP32 would.
 
 **Entities Exposed to Home Assistant:**
 
-All entities are off by default. Enable each in mod settings.
-
 | Entity | Type | Description |
 |--------|------|-------------|
-| BLE ADV Proxy Ready | binary_sensor | Proxy ready status (diagnostic) |
-| BLE ADV Last Advertise Error | text_sensor | Last BLE advertise failure reason (diagnostic) |
 | BLE ADV Proxy Name | text_sensor | Adapter name for multi-proxy setups (diagnostic) |
 
 **Configuration:**
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Enable BLE ADV Proxy | On | Expose ble_adv_proxy services and events to HA |
-| Max TX Power | Off | Use highest BLE advertise TX power |
-| Show Adapter Name Sensor | Off | Expose adapter name in HA |
-| Show Proxy Ready Sensor | Off | Expose proxy ready status in HA |
-| Show Last Advertise Error Sensor | Off | Expose last advertise failure reason in HA |
-| Adapter Name | (empty) | Unique adapter name for ha-ble-adv (blank = use device name) |
+| Enable BLE ADV Proxy | On | Expose ble_adv_proxy services and events to Home Assistant |
+| Max TX Power | On | Use highest BLE advertise TX power when sending control packets |
+| Force BLE Broadcast | On | Forces standard BLE broadcast (works on all phones). Turn off only on rooted devices with kernel HCI for true 1:1 with Flags |
+| Adapter Name | (empty) | Optional unique adapter name for ha-ble-adv (blank = use device name) |
 
-**Requirements:** Ava build with `ModBleAdvProxyBridge` support and Bluetooth detect, Bluetooth permissions (scan, connect, advertise)
+**Requirements:** Bluetooth permissions (scan, connect, advertise)
 
 **How to Use:**
 1. Install the BLE ADV Proxy mod
@@ -383,6 +381,48 @@ You have an Android device running Ava in a vehicle, on a robot, or as a portabl
 | Enable Accuracy | On | Expose accuracy sensor |
 
 **Requirements:** Android 5.0+ (API 21), Location permission (ACCESS_FINE_LOCATION), GPS or network location provider
+
+---
+
+### Sticky Note
+
+**Version:** 1.0.0 | **Author:** Ava
+
+Shows a draggable on-screen note controlled from Home Assistant. Display text, notes, or reminders directly on the Ava screen.
+
+**What It Does:**
+- Draggable sticky note overlay on the screen
+- Text content controlled from Home Assistant
+- Color selection: yellow, pink, blue, green, orange, purple, dark
+- Adjustable size (50-200%)
+- Clear button to reset the note
+- Touch passthrough — note doesn't block other interactions
+
+**Use Case:**
+You want to display reminders, shopping lists, or notes on an Ava device (smart display, tablet) that family members can see. Control the note content from Home Assistant automations or manually through the HA text entity.
+
+**Entities Exposed to Home Assistant:**
+
+| Entity | Type | Description |
+|--------|------|-------------|
+| Sticky Note | text | Note content displayed on screen |
+| Note Color | select | yellow, pink, blue, green, orange, purple, dark |
+| Note Size | number | Size 50-200% (slider) |
+| Clear Note | button | Clear the note content |
+
+**Configuration:**
+
+No configuration options — all controls are through Home Assistant entities.
+
+**Requirements:** Android 6.0+ recommended, Ava build with `ModOverlayZOrderBridge` support, Display over other apps permission
+
+**How to Use:**
+1. Install the Sticky Note mod
+2. Grant display-over-other-apps permission if prompted
+3. Set the note text from the HA text entity
+4. Change color and size from HA select and number entities
+5. Drag the note to your preferred position on screen
+6. Use the Clear Note button to reset
 
 ---
 
@@ -618,6 +658,58 @@ You have an Amazon Echo Show that you want to repurpose as an Ava voice satellit
 
 ---
 
+### IR Blaster (ESPhome)
+
+**Version:** 1.0.0 | **Author:** Ava
+
+Turns the device's infrared emitter into a native Home Assistant IR transmitter via ESPHome integration.
+
+**What It Does:**
+- Auto-detects built-in Consumer IR blaster and known USB IR dongles
+- Runs ESPHome native-API server on TCP port 6054
+- Advertises as an infrared emitter entity to Home Assistant
+- Home Assistant 2026.4+ discovers it as an ESPHome device
+- Supports consumer IR integrations (LG, Samsung, Daikin, Edifier, etc.)
+- mDNS discovery (`_esphomelib._tcp`) for auto-discovery
+
+**Use Case:**
+You have an Android device with an IR blaster (phone, tablet, smart speaker) running Ava. You want to control IR devices (TV, AC, audio system) from Home Assistant without buying a dedicated IR blaster like Broadlink RM. This mod makes the device appear as an ESPHome IR emitter in Home Assistant.
+
+**Entities Exposed to Home Assistant:**
+
+All entities are off by default. Enable **Show Diagnostic Entities** in mod settings.
+
+| Entity | Type | Description |
+|--------|------|-------------|
+| IR API Server | binary_sensor | Server running status (diagnostic) |
+| IR Emitter | text_sensor | Detected IR emitter info (diagnostic) |
+| Last IR Transmit | text_sensor | Last IR transmission details (diagnostic) |
+| Restart IR API Server | button | Restart the ESPHome server (diagnostic) |
+
+**Configuration:**
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Enable IR API Server | Off | Advertise device as ESPHome IR emitter |
+| TCP Port | 6054 | ESPHome native API port (different from Ava's 6053) |
+| Listen Address | 0.0.0.0 | Bind address (0.0.0.0 = LAN, 127.0.0.1 = local only) |
+| mDNS Discovery | On | Broadcast `_esphomelib._tcp` for HA auto-discovery |
+| Show Diagnostic Entities | Off | Expose server status, emitter info, last transmit, restart button |
+
+**Requirements:** Android 5.0+ (API 21), TRANSMIT_IR permission, Consumer IR hardware or USB IR dongle, Home Assistant 2026.4+ for infrared platform
+
+**How to Use:**
+1. Install the IR Blaster mod
+2. Enable **Enable IR API Server** in mod settings
+3. In Home Assistant, add **ESPHome** integration
+4. Host: this device's LAN IP (or wait for auto-discovery)
+5. Port: 6054 (default, change if configured differently)
+6. Encryption key: leave blank (plaintext API)
+7. The device appears with an **IR Blaster** infrared emitter entity
+8. Add IR-controlled device integrations (Samsung Infrared, LG Infrared, etc.) and select this emitter
+
+---
+
 ### Facebook Portal
 
 **Version:** 1.1.3 | **Author:** Ava
@@ -677,6 +769,60 @@ All features are disabled by default. Enable each one in the mod settings before
 5. Run: `./provision.sh com.example.ava`
 6. Open mod settings and enable the features you need
 7. For presence or screen timeout, also turn on the corresponding switch in Home Assistant
+
+---
+
+### Phicomm R1
+
+**Version:** 1.3.0 | **Author:** Ava
+
+Phicomm R1 smart speaker support with native LED ring control, voice-reactive lighting, and music RGB effects.
+
+**What It Does:**
+- Stock msgcenter voice LED behavior replication
+- Directional wake LEDs (1-24 white LEDs) via 4-mic array
+- RGB ring music visualization (modes 0-3)
+- Voice pipeline integration for wake/loading lights
+- Dormant light mode (double-click top cover)
+- Top key gesture sensor (single/double/triple/long press)
+- Network disconnect LED indicator
+
+**Use Case:**
+You have a Phicomm R1 smart speaker that you want to run Ava on. The stock 小讯 (Unisound) firmware has specific LED behaviors for voice interaction and music that you want to preserve. This mod replicates the stock LED ring behavior while using Ava's voice pipeline, adds music RGB effects, and exposes device controls to Home Assistant.
+
+**Entities Exposed to Home Assistant:**
+
+| Entity | Type | Description |
+|--------|------|-------------|
+| Voice LED | switch | Enable/disable voice LED effects |
+| Music RGB Light | switch | Enable/disable music RGB ring |
+| Top Key | text_sensor | Last top-cover gesture (diagnostic) |
+| Music Light Backend | text_sensor | Music light implementation (diagnostic) |
+
+**Configuration:**
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| 4-Mic Array (DOA) | Off | Enable directional wake LEDs (requires stock libUni4micHalJNI) |
+| Reverse DOA Angle | Off | Mirror wake direction if LED lights on opposite side |
+| Voice LED Effects | On | Pipeline wake/loading lights |
+| Music RGB Light | On | RGB ring during music playback |
+| Music Light Style | 0 | 0 = breathing, 1-3 = spectrum effects |
+| Dormant Light | On | Double-click top cover enters dormant mode |
+| Network Disconnect LED | Off | Light 254 when offline |
+| Volume Ring LED (mod) | Off | Enable if system volume LEDs are missing |
+| Top Key Sensor | On | Expose top key gestures as sensor |
+
+**Requirements:** Phicomm R1 device, Root access (for 4-mic array and native libraries), msgcenter IPC availability
+
+**How to Use:**
+1. Install on a Phicomm R1 device
+2. Enable **Voice LED Effects** for wake/loading lights
+3. Enable **Music RGB Light** and select **Music Light Style** for music visualization
+4. Optionally enable **4-Mic Array (DOA)** for directional wake LEDs
+5. Use the Voice LED and Music RGB Light switches in Home Assistant
+6. Monitor Top Key sensor for gesture events
+7. If wake LEDs light on opposite side, enable **Reverse DOA Angle**
 
 ---
 
@@ -758,6 +904,7 @@ You have a YX M5612 device with RGB LEDs and a PIR motion sensor. You want to co
 | Screen tint / night mode / blue light filter | [Screen Color Filter](#screen-color-filter) |
 | Remote-controlled flashlight | [Flashlight](#flashlight) |
 | GPS tracking or presence detection | [GPS Location](#gps-location) |
+| On-screen note / reminder display | [Sticky Note](#sticky-note) |
 | WiFi or ADB keeps dropping | [WiFi & ADB Keep-Alive](#wifi--adb-keep-alive) |
 | On-device AI assistant with tool use | [OpenClaw (Mini)](#openclaw-mini) |
 | Qualcomm mic fails on wake sound | [Qualcomm Audio Concurrency Fix](#qualcomm-audio-concurrency-fix) |
@@ -765,6 +912,8 @@ You have a YX M5612 device with RGB LEDs and a PIR motion sensor. You want to co
 | Allwinner A64 tablet / smart screen | [Allwinner A64 Custom](#allwinner-a64-custom) |
 | Amazon Echo Show | [Echo Show Support](#echo-show-support) |
 | Facebook Portal | [Facebook Portal](#facebook-portal) |
+| IR blaster for Home Assistant | [IR Blaster (ESPhome)](#ir-blaster-esphome) |
+| Phicomm R1 smart speaker | [Phicomm R1](#phicomm-r1) |
 | Tuya S8E smart screen | [Tuya S8E](#tuya-s8e) |
 | YX M5612 LED controller | [YX LED Controller](#yx-led-controller) |
 
