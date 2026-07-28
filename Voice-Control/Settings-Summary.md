@@ -2,6 +2,8 @@
 
 Compatible with Android 5-16.
 
+> **0.6.0** reorganized the main Settings into clearer subpages — Device Services, Interaction, and Browser each have their own section. Long descriptions can be expanded when needed, and layouts adapt across portrait, landscape, and unusual DPI configurations.
+
 ---
 
 ## Settings Summary

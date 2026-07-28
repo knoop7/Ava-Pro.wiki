@@ -2,6 +2,12 @@
 
 Ava supports two TTS playback modes for voice assistant replies: **Standard TTS** (URL-based) and **Streaming TTS** (PCM-based). The mode is selected in Settings → Voice → Voice Replies.
 
+> **0.5.9–0.6.1** steadily hardened streaming TTS across different Home Assistant and TTS combinations, so silent or broken replies are far less common.
+
+---
+
+## Standard TTS
+
 ---
 
 ## Standard TTS
@@ -46,6 +52,16 @@ Streaming TTS starts playing audio while the reply is still being generated on t
 - PCM audio is played via raw `AudioTrack`, not ExoPlayer
 - Volume scaling is applied per-sample on PCM data before writing to the track
 - Buffered chunk handling: if PCM chunks arrive before `TTS_STREAM_START`, they are buffered and flushed when the stream opens (max 256 frames)
+
+### Streaming TTS Reliability (0.5.9–0.6.1)
+
+Streaming TTS is great for low-latency replies, but not every Home Assistant TTS setup produces valid PCM audio in every situation. Ava now handles the common failure cases without leaving you with silence:
+
+- **Empty stream fallback (0.5.9):** If a server announces a stream but no usable audio arrives, Ava falls back to the standard URL path. It only switches if real PCM data starts arriving, and avoids duplicate playback if late stream data appears.
+- **No-audio stream protection (0.6.0):** Some servers send `TTS_STREAM_START` and `TTS_STREAM_END` events without actually transmitting any PCM. Ava now waits for enough real audio data before the PCM path takes over, so an empty stream can no longer interrupt a URL voice reply that has already started. A watchdog also stops the assistant from getting stuck in Responding when the end event never arrives.
+- **Relative media paths and out-of-order events (0.6.1):** Some Home Assistant speak responses provide a relative media path instead of a full URL; Ava resolves it through the authenticated base address used for cover and media requests. The streaming state machine also recovers if a PCM stream opens but never becomes audible, or if `TTS_STREAM_END` arrives before any real audio.
+
+In other words: if streaming works, you get the faster PCM reply. If the server advertises a stream but cannot deliver audio, you still get the URL reply — not silence.
 
 **Feature flag negotiation:** When streaming TTS is enabled in settings, Ava sets the `SPEAKER` feature flag in the `VoiceAssistantConfigurationRequest`. HA uses this to decide whether to send PCM streams.
 

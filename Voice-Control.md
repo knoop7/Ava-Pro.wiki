@@ -4,6 +4,8 @@ Voice control is the core feature of Ava, allowing you to control smart home dev
 
 Compatible with Android 5-16.
 
+> **0.6.0+** brought native `status_panel` controls, new manifest fields and on-device TTS/STT references. **0.6.1** completely rewrote the vsWakeWord C++ inference path, added an online model catalog and a dual-stage microWakeWord verification pass. **0.6.2** made wake feedback effects independently switchable and added the "End voice session manually" control.
+
 ---
 
 ## How It Works
@@ -60,6 +62,28 @@ Both mods expose Wyoming protocol servers for Home Assistant auto-discovery via 
 3. In Home Assistant, add the **Wyoming Protocol** integration
 4. Connect to the Ava device IP on port `10301` (TTS) or `10300` (STT)
 5. Select the engine in your voice assistant pipeline
+
+---
+
+## Voice Feedback & Session Control (0.6.2)
+
+### Voice Feedback Effects
+
+The wake ripple and screen-edge glow can now be enabled or disabled independently. Users with a custom assistant feedback implementation can turn off Ava's built-in effects so multiple animations do not overlap.
+
+Path: **Ava Settings → Voice Config → Voice feedback colors**
+
+### End Voice Session Manually
+
+Enabling **End voice session manually** automatically restarts the voice service and registers a **Just stop** button under Home Assistant Controls. Pressing it while Ava is listening, processing, or speaking immediately terminates the current session and prevents the remaining response from playing. It can also be used in automations as the opposite of Manual Wake.
+
+Path: **Ava Settings → Voice Config → Voice replies → End voice session manually**
+
+### Wake-Word Change Protection
+
+Changing the wake-word model during an active conversation now ends the current Assist run before rebuilding the microphone pipeline. A cancelled session cannot play delayed TTS after the model change or restore processing state that has already ended. This protection applies when changing a wake word in Settings, selecting a model from the library, or changing wake-word configuration through Home Assistant.
+
+Path: **Ava Settings → Voice Config → Wake Word**
 
 ---
 

@@ -301,6 +301,17 @@ action:
 
 This keeps the Ava UI simple, but allows Home Assistant to replace the six visible slots in real time. For small wall tablets and Portal-style devices, this works better than showing too many buttons at once.
 
+### Smart AOD (0.6.3)
+
+Quick Entity can be dimmed after idle time with a dark mask, just like the screensaver and Simple Clock.
+
+1. Go to **Settings -> Interaction -> Quick Entity**
+2. Enable **Smart AOD**
+3. Set **Smart AOD wait** (10–3600 seconds, default 60)
+4. Set **Smart AOD mask depth** (5–100%, default 100%)
+
+Touching the panel, using the wake word, or any screen interaction fades the mask out and restarts the timer.
+
 ---
 
 ## FAQ

@@ -2,6 +2,10 @@
 
 The built-in browser lets you display web pages inside Ava, such as Home Assistant dashboards. It supports two render engines: System WebView and GeckoView.
 
+> Looking for the Android desktop itself (app grid, widgets, wallpaper)? See [Home Launcher](Home-Launcher). The browser is the overlay layer that sits on top of the launcher.
+
+> **0.6.2** added a configurable edge sidebar with Web Console, HTTP Page Boost for plain-HTTP pages, and Gecko engine install/crash fixes.
+
 ---
 
 ## Overview
@@ -196,6 +200,12 @@ GeckoView provides a modern browser engine for devices with outdated or missing 
 - On low-RAM devices (1 GB), the engine pack download and decompression is heavy — if the main app crashes during install, stop the service briefly via ADB, then retry
 - For manual Gecko browser control, recovery commands, and debug logcat, see [ADB Commands](ADB-Commands#gecko-engine-setup-android-7-kiosk-devices)
 
+**Gecko Engine Installation & Crash Fixes (0.6.2):**
+- The install task now keeps the APK and complete state until Android PackageManager confirms the engine package is visible. While the system installer is still pending, Ava no longer deletes the file early, reopens the installer, or treats the same APK as a new installation task.
+- Show, hide, and refresh commands between the main application and Gecko package are coalesced over short intervals. GeckoView initialization is no longer interrupted by continuous SHOW/HIDE state feedback, and recovery after an unexpected package exit now uses backoff. This fixes `libxul.so` crashes and restart loops triggered by command storms.
+- The engine settings page also gains install-progress recovery, update checks, and uninstall controls.
+- Android 11+ can reliably detect the standalone engine package; rooted or Shizuku-enabled Android 7 devices can automatically apply the compatibility settings required for the Gecko overlay.
+
 ---
 
 ## Features
@@ -245,7 +255,12 @@ Go to **Settings** -> **Browser**
 | Follow Dark Mode | Sync dark mode with app and HA | Off |
 | User Agent | Browser identity | Default (Android) |
 | Tampermonkey | Enable userscript support | Off |
-| Browser Sidebar | Slide-out menu on the edge | Off |
+| Browser Sidebar | Slide-out menu on the edge | On (0.6.2+) |
+| Show Web Console in sidebar | Add Web Console shortcut to sidebar | Off |
+| Show Clear Cache in sidebar | Add clear cache shortcut to sidebar | Off |
+| Show User Agent in sidebar | Add User Agent shortcut to sidebar | Off |
+| Show Remote URL in sidebar | Add remote URL editor shortcut to sidebar | Off |
+| HTTP Page Boost | Allow plain-HTTP pages to use microphone (requires Voice Channel off) | Off |
 | Gesture Navigation | Swipe to navigate back/forward | Off |
 | Settings Button | Show gear icon in bottom right | Off |
 | Back Key Hide | Press back key to hide browser | On |
@@ -379,14 +394,37 @@ Ava includes a lightweight userscript manager based on the [Android-WebMonkey](h
 3. Tap **Add Script** to install userscripts
 4. Manage installed scripts from the same page
 
-### Browser Sidebar
+### Browser Sidebar (0.6.2)
 
-A slide-out menu on the edge of the browser overlay for quick access to features.
+Ava's floating browser has a configurable edge sidebar. Shortcuts for the **Browser URL**, **Web Console**, **User Agent**, **userscripts**, and **cache cleanup** can be added as needed, keeping common tools available without leaving the current dashboard.
 
 **Setup:**
-1. Go to **Settings** -> **Browser** -> **Browser Sidebar**
-2. Enable sidebar
+1. Go to **Ava Settings → Web Browser → Browser Sidebar**
+2. Enable the sidebar
 3. Choose position (left or right edge)
+4. Toggle the rows you want to appear in the sidebar:
+   - **Web Console** — run JavaScript on the current page
+   - **Clear Cache** — clear the browser cache
+   - **User Agent** — change the browser identity
+   - **Remote URL** — edit the remote browser URL
+
+The 0.6.2 release also fixes the sidebar handle disappearing after a strong swipe, duplicate console entries causing crashes, and temporary Home Assistant authentication URLs overwriting the URL entity or exceeding its length limit.
+
+### Web Console (0.6.2)
+
+The **Web Console** runs JavaScript directly on the current page and displays its console output. It is reachable from the browser sidebar when **Show Web Console in sidebar** is enabled.
+
+Use it for quick page inspection, one-off automation, or debugging a dashboard without leaving the device.
+
+### HTTP Page Boost (0.6.2)
+
+The optional **HTTP Page Boost** lets plain-HTTP pages use the microphone and other browser capabilities that normally require a secure context.
+
+> Enabling this feature requires **Voice Channel** to be turned off. AvaPro's built-in C++ echo cancellation, native microphone gain, intelligent noise reduction, and other voice-pipeline capabilities are therefore disabled at the same time. This mode is intended for pages that need direct microphone access, SIP calling integrations, or Home Assistant environments where HTTPS is not currently available.
+
+Ava provides those permissions through a local loopback channel while keeping the real page address in the Home Assistant URL entity. The internal `127.0.0.1` address is never written back to Home Assistant.
+
+Path: **Ava Settings → Web Browser → HTTP Boost**
 
 ### Using AI to Generate Animation Effects
 

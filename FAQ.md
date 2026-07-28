@@ -18,6 +18,7 @@ This page collects common questions and solutions for using Ava.
 2. Check router firewall settings, open port 6053
 3. Start voice satellite service in Ava
 4. Try manually adding device (enter IP address)
+5. On Android 14+, make sure Ava has started its foreground service and is not killed by battery optimization
 
 ### Connection frequently disconnects
 
@@ -25,12 +26,15 @@ This page collects common questions and solutions for using Ava.
 1. Unstable network
 2. Ava killed by system
 3. Battery optimization restrictions
+4. Android 14+ foreground-service rules delaying startup or restart
 
 **Solutions:**
 1. Check WiFi signal strength
 2. Disable battery optimization for Ava
 3. Add Ava to system whitelist
 4. Keep device charging
+5. Restart the voice satellite from the Ava sidebar or Home Assistant button if it did not auto-recover
+6. Since 0.5.9, startup and recovery are more resilient on Android 14+ — ensure you are on the latest version
 
 ### How to disable battery optimization
 

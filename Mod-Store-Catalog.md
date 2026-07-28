@@ -14,6 +14,9 @@ Source: [github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods)
 - [HA STT Engine](#ha-stt-engine) — offline STT, zh/en/ja/ko/Cantonese, Wyoming protocol
 - [BLE ADV Proxy](#ble-adv-proxy) — raw BLE advertising proxy for ha-ble-adv
 - [DLNA Renderer](#dlna-renderer) — turn Ava into a LAN DLNA speaker
+- [AirPlay Receiver](#airplay-receiver) — AirPlay audio/video target with DACP, PIP, and download (0.6.1)
+- [Camera Stream](#camera-stream) — forward the device camera to an NVR as MJPEG/RTSP (0.6.1)
+- [Biometric Auth](#biometric-auth) — fingerprint/biometric verification from Home Assistant (0.6.2)
 - [Screen Color Filter](#screen-color-filter) — global screen tint from Home Assistant
 - [Flashlight](#flashlight) — control the camera flash from Home Assistant
 - [GPS Location](#gps-location) — expose GPS to Home Assistant
@@ -597,6 +600,121 @@ You have an Ava device with a USB port (smart screen, tablet with USB OTG) and a
 6. Use the Restart button if you need to restart the bridge
 7. Monitor the Zigbee Status sensor to confirm the server is running
 
+### AirPlay Receiver
+
+**Version:** 1.0.0 | **Author:** Ava
+
+Turns an Ava device into an AirPlay audio and video receiver, so iPhones, iPads, and Macs can stream directly to it. Music gets a cover-tinted full-screen presentation with playback metadata and an ambient waveform, and exclusive-media coordination prevents Ava's own player and other renderer Mods from fighting for the screen or audio session.
+
+> See also [Music Playback](Music-Playback) for the media overlay and volume-follow behavior used while AirPlay is active.
+
+**What It Does:**
+- Service discovery and classic AirPlay pairing
+- Audio rendering and DACP remote controls
+- Video playback with rotation, aspect, and fit controls
+- Picture-in-picture and video download
+- Music full-screen presentation with cover-tinted ambient waveform
+- Automatic coordination with Ava's own media overlay so nothing fights for the screen
+
+**Use Case:**
+You have an Ava wall panel, smart display, or old Android tablet in a room and want to stream audio or video from an Apple device without buying an Apple TV or AirPlay-enabled speaker. This Mod makes the Android device show up as an AirPlay target.
+
+**Configuration:**
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Device Name | `Ava AirPlay` | Name shown in the AirPlay picker |
+| Require Password | Off | Password-protect the receiver |
+
+**Requirements:** Android 5.0+, local network access, AirPlay is Apple-only (not Google Cast)
+
+**How to Use:**
+1. Install the AirPlay Receiver mod from the Mod Store
+2. Give it a name and set a password if desired
+3. On your Apple device, open the AirPlay target list
+4. Select the Ava device and start streaming
+
+> This is an **AirPlay receiver**, not Google Cast. Google Cast support is a different protocol and is not covered by this Mod.
+
+---
+
+### Camera Stream
+
+**Version:** 1.0.0 | **Author:** Ava
+
+Forwards the device camera to an NVR or any receiver that supports MJPEG or RTSP — such as Frigate, go2rtc, or another home NVR. Choose the protocol, image quality and software or hardware H.264 encoding. Starting and stopping follows Ava's main service, so the stream turns off when the device sleeps or Ava stops.
+
+**What It Does:**
+- Stream the device camera as MJPEG or RTSP
+- Choose image quality to balance bandwidth and clarity
+- Software or hardware H.264 encoding
+- Start/stop tied to Ava's main service lifecycle
+- Independent from video calls (calls request the camera when needed)
+
+**Use Case:**
+You want a smart display or tablet to double as a security camera. The Camera Stream Mod turns its camera into an IP camera feed your NVR can record, while still allowing Ava to use the camera for video calls when needed.
+
+> See also [Camera](Camera) for Ava's built-in camera snapshot and video-call features, and [Screensaver](Screensaver) for camera-aware motion detection.
+
+**Configuration:**
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Protocol | MJPEG | MJPEG or RTSP |
+| Image Quality | Medium | Resolution/quality preset |
+| Video Encoder | Hardware | Hardware H.264 when available, otherwise software |
+
+**Requirements:** Android 5.0+, camera permission, network access. Only one Mod or feature can own the camera at a time.
+
+> Because Android generally allows only one camera owner at a time, enabling Camera Stream disables Ava's conflicting remote-camera and camera-dependent screensaver options. Video calls still request the camera independently when needed.
+
+---
+
+### Biometric Auth
+
+**Version:** 1.0.5 | **Author:** Ava
+
+Lets Home Assistant request fingerprint or biometric verification on an Ava device. After a successful scan, a short-lived `binary_sensor.authenticated` turns on so an automation can unlock a door, disarm security, or perform any other protected action.
+
+**What It Does:**
+- Displays the system biometric prompt when Home Assistant presses the authenticate button
+- After success, exposes `binary_sensor.authenticated` as on for the configured duration
+- Diagnostic sensors report whether biometrics are available and whether the prompt is currently active
+- If no fingerprint is enrolled, opens Android's system enrollment flow and continues when the user returns
+- Fingerprint templates stay under Android's secure hardware; Ava only receives success/failure
+
+**Use Case:**
+You want a door lock or sensitive automation to require a fingerprint on the nearest Ava panel before it runs. Press the button on the dashboard, scan your finger, and the automation proceeds only after the device confirms it is you.
+
+**Entities Exposed to Home Assistant:**
+
+| Entity | Type | Description |
+|--------|------|-------------|
+| Authenticate | button | Triggers the biometric prompt on the device |
+| Authenticated | binary_sensor | On briefly after successful scan |
+| Biometrics Available | binary_sensor | Whether the device can use biometrics (diagnostic) |
+| Prompt Active | binary_sensor | Whether the prompt is currently shown (diagnostic) |
+
+**Configuration:**
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Title | `Biometric Authentication` | Prompt title |
+| Subtitle | `Verify to continue` | Prompt subtitle |
+| Cancel Text | `Cancel` | Cancel button label |
+| Hold Duration | 5 s | How long `Authenticated` stays on after success |
+
+**Requirements:** Android 6.0+ with fingerprint or biometric hardware. Android 9+ uses the modern BiometricPrompt; Android 6–8 falls back to the compatible FingerprintManager path.
+
+**How to Use:**
+1. Install the Biometric Auth mod
+2. Expose the entities in Home Assistant
+3. Create an automation or button card that calls the `Authenticate` button
+4. On success, the `Authenticated` binary sensor turns on for the configured duration
+5. Use that sensor as a condition/guard in your door-lock or access-control automation
+
+> Works well with [Home Passcode](Home-Passcode) if you want both device-level and per-automation identity checks.
+
 ---
 
 ## Device Support Mods
@@ -637,19 +755,22 @@ You have an Ococci tablet or smart screen built on the Allwinner A64 SoC. The ho
 
 ### Echo Show Support
 
-**Version:** 1.1.0 | **Author:** Ava
+**Version:** 1.1.8 | **Author:** Ava
 
-Device compatibility hooks for Amazon Echo Show models. Handles brightness, BLE, overlay, and screensaver dark-off behavior.
+Device compatibility hooks for Amazon Echo Show models. Strictly identifies each hardware variant and applies only the capabilities that belong to it, while repairing common ROM-level Bluetooth declarations on supported rooted devices.
 
 **What It Does:**
 - Corrects audio routing for Echo Show's speaker and microphone
 - Handles Echo Show-specific display behavior (brightness, overlay)
-- BLE support for Echo Show
+- BLE support and GATT recovery tuned per model
 - Screensaver dark-off behavior
 - Enables Ava to function as a voice satellite on Echo Show devices
+- Stricter hardware detection for Crown, Checkers, Cronos, and Rook variants
+- Cooldown-limited GATT recovery on Crown after proxy scan registration failures
+- ROM compatibility repair for missing `android.hardware.bluetooth_le` declaration on rooted devices
 
 **Use Case:**
-You have an Amazon Echo Show that you want to repurpose as an Ava voice satellite and smart display. Echo Show has specific audio routing, display, and BLE quirks that standard Android apps don't handle. This mod applies the necessary device hooks automatically.
+You have an Amazon Echo Show that you want to repurpose as an Ava voice satellite and smart display. Echo Show has specific audio routing, display, and BLE quirks that standard Android apps don't handle. This mod applies the necessary device hooks automatically and recovers more gracefully from BLE proxy issues on specific models.
 
 **How to Use:**
 1. Install on an Amazon Echo Show device that has been set up for Android app installation
@@ -712,7 +833,7 @@ All entities are off by default. Enable **Show Diagnostic Entities** in mod sett
 
 ### Facebook Portal
 
-**Version:** 1.1.3 | **Author:** Ava
+**Version:** 1.2.0 | **Author:** Ava
 
 Exposes Facebook Portal hardware sensors and controls to Home Assistant through Ava. Sensor logic adapted from the [portal-ha-bridge](https://github.com/RoadRunner-1024/portal-ha-bridge) project, without requiring MQTT.
 
@@ -724,6 +845,7 @@ Exposes Facebook Portal hardware sensors and controls to Home Assistant through 
 - Accelerometer and tap/tilt detection
 - Sound level monitoring
 - Synthesized doorbell and alert tones on media stream
+- Read-only physical media-volume diagnostic sensor for Home Assistant automations
 - Screen timeout with presence-aware wake
 
 **Use Case:**
@@ -747,6 +869,7 @@ All features are disabled by default. Enable each one in the mod settings before
 | Sound Level | sensor | 0-100 ambient loudness |
 | Doorbell | button | Synthesized doorbell tone on media stream |
 | Alert | button | Synthesized alert tone on media stream |
+| Physical Media Volume | sensor | Read-only physical media-volume level for automations (0.6.0+) |
 | Screen Timeout | switch | Idle screen-off timer |
 | Screen Timeout Minutes | number | 1-240 minutes, presence keeps screen awake |
 

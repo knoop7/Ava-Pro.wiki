@@ -2,6 +2,8 @@
 
 Ava turns multiple devices into a simple voice network inside your home. Send a quick voice message to another room, keep messages on a message board, start a live voice or video call between Ava devices on the same local network, or drive all of this from Home Assistant automations.
 
+> **0.6.0** added a local self-view during video calls, bringing calling, answering, remote video, self-view, mute and camera switching together into a complete visual loop.
+
 ---
 
 ## Overview
@@ -92,9 +94,22 @@ Configured in the app or via the HA entity `number.<device>_voice_message_delay_
 
 ### Video calls
 
-During a live call, tap **Video** to enable local camera streaming. Video quality is set under **Settings → Interaction → Video call quality** (Smooth / HD / Ultra HD).
+During a live call, tap **Video** to enable camera sharing. Video quality is set under **Settings → Interaction → Video call quality** (Smooth / HD / Ultra HD).
 
 When started from Home Assistant with `mode: video_call`, video is enabled automatically after the call connects.
+
+#### Local Self-View (0.6.0)
+
+Video calls now include your own live preview, so you can see exactly what the other device sees before you speak:
+
+- The other participant stays full-screen.
+- A responsive inset shows your own live framing and which camera is active.
+- The front camera is mirrored only in your local preview — the video sent to the other participant keeps its natural orientation.
+- Switching to the rear camera removes the mirror automatically.
+- The camera-flip control sits outside the preview so it never covers the image or conflict with touch.
+- The layout adapts across portrait, landscape, and unusual DPI configurations.
+
+Calling, answering, remote video, self-view, mute, video control and camera switching now form a more complete visual calling loop in Ava.
 
 ### Incoming calls
 

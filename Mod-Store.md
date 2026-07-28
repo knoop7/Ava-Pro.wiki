@@ -2,6 +2,8 @@
 
 The Mod Store installs and manages extension modules for Ava. Mods add new features, device-specific hardware support, and custom integrations, all without modifying Ava itself.
 
+> **0.6.2** reorganized the store into **Catalog**, **Manage**, and **Updates** pages; added offline ZIP import; and improved catalog refresh with regional mirror routing.
+
 ---
 
 ## Overview
@@ -30,14 +32,17 @@ Mods are lightweight Java modules that run inside Ava's process. They can expose
 
 ---
 
-## Mod Store Interface
+## Mod Store Interface (0.6.2)
 
-| Section | Description |
-|---------|-------------|
-| Installed | Mods currently installed on this device |
-| Available | Mods available for installation from the repository |
-| Refresh | Check for new mods and updates |
-| Manage | Configure, update, or uninstall installed mods |
+The Mod Store is now split into three pages:
+
+| Page | Description |
+|------|-------------|
+| **Catalog** | Browse the online catalog of available mods and install new ones. |
+| **Manage** | View, configure, enable/disable, import from ZIP, or uninstall mods already on the device. |
+| **Updates** | Check for and install new versions of installed mods. |
+
+Installed mods are loaded from the local registry first, while online catalog refresh now has its own loading state. Even when a device is offline, the network is slow, or the store is temporarily unavailable, you can immediately open **Manage** and enable, disable, or configure your existing mods.
 
 ---
 
@@ -59,9 +64,24 @@ Mods are lightweight Java modules that run inside Ava's process. They can expose
 2. The voice service restarts to apply changes
 
 ### Uninstall
-1. Find the mod in the **Installed** list
-2. Tap **Manage** -> **Uninstall**
+1. Find the mod in the **Manage** page
+2. Tap the mod → **Uninstall**
 3. Confirm deletion
+
+---
+
+## Import a Mod from ZIP (0.6.2)
+
+You can install or update a mod from a local ZIP file without any network connection.
+
+1. Go to **Settings → Advanced → Mod Store → Manage**
+2. Tap **Import mod**
+3. Select a ZIP file from the device
+4. Ava validates the package and installs/updates the mod
+
+The importer validates the package contents and accepts packages whose files are either at the ZIP root or inside one top-level folder. Importing the same mod ID again replaces the existing files while preserving its enabled state and configuration, then continues through the normal permission check and voice-service restart flow.
+
+Local import is independent from the online store: it never reads the online catalog and is not blocked when the store fails to load. Imported mods stay independently managed and are not taken over by automatic store updates.
 
 ---
 
@@ -85,6 +105,12 @@ Some mods require additional permissions:
 - Some mods require ADB or root access for hardware-level operations
 
 ---
+
+## Regional Catalog Routing (0.6.2)
+
+In Chinese- and Russian-language environments, catalog refresh tries several GitHub mirror routes concurrently and selects the first successful connection. Subsequent mod downloads reuse that route, fail over through the other mirrors if necessary, and finally fall back to GitHub directly. This reduces long waits at the loading state and interrupted downloads in regions where GitHub access is less reliable.
+
+Other languages prefer GitHub directly with the same mirror fallback.
 
 ## Headless Control
 
@@ -114,15 +140,19 @@ See [Mod Development](Mod-Store-Development) for full broadcast reference.
 ## FAQ
 
 ### Mod Store shows no mods?
-1. Tap **Refresh** to check for available mods
+1. Wait for the catalog page to finish its own refresh, or swipe down to refresh
 2. Check network connection
-3. Mods may not be available for your device
+3. If the store is unreachable, open **Manage** to work with already-installed mods or import from ZIP
+4. Mods may not be available for your device
 
 ### Mod installation failed?
-1. Check network access
+1. Check network access; in zh/ru regions, Ava will try mirrors automatically
 2. Check repository URL
 3. Check module configuration
 4. Try again later
+
+### Can I install a mod without internet?
+Yes. In **Mod Store → Manage → Import mod**, select a valid mod ZIP from the device. See [Import a Mod from ZIP](#import-a-mod-from-zip-062) above.
 
 ### Mod won't enable?
 1. Check if the mod requires additional permissions

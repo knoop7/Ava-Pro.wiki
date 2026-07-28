@@ -2,6 +2,12 @@
 
 The screensaver system displays beautiful content when your device is idle, while protecting the screen.
 
+> The screensaver layers on top of the [Home Launcher](Home-Launcher) desktop. When the device wakes from idle, it returns to the launcher workspace.
+
+> **0.6.2** turned Simple Clock into a smart display centerpiece: up to three live Home Assistant status slots, automatic Pixel Shift to fight burn-in, and disk-cached network wallpapers.
+
+> **0.6.3** adds **Smart AOD**: an idle dark mask that dims the Web screensaver, Simple Clock, or Quick Entity panel to reduce burn-in and power use. Any touch or voice interaction fades the mask back to full brightness and restarts the timer.
+
 ---
 
 ## Overview
@@ -122,6 +128,63 @@ Fetch the same wallpaper URL twice and show it in left/right split view. Useful 
 
 Add a black translucent overlay above the wallpaper. When enabled, text shadow stays off for better readability.
 
+### Wallpaper Cache & Reset (0.6.2)
+
+Network wallpapers are now cached on disk. A cold start or temporary network outage shows the last successful image immediately while refreshing in the background.
+
+The wallpaper editor can clear the current URL and restore the default black background; confirming that change also removes the old wallpaper cache.
+
+---
+
+## Simple Clock Status & Display Protection (0.6.2)
+
+Simple Clock can now replace its date row with up to three live Home Assistant entity states — making it a genuinely useful information panel, not just a clock.
+
+**What You Can Show:**
+- Current temperature, humidity, or weather summary
+- Door lock state, alarm state, or any binary/text sensor
+- Up to three entities at once, each with its own label and icon
+
+**How to Set Up:**
+1. Go to **Ava Settings → Interaction → Information & Scenes → Simple Clock → Appearance & Status**
+2. Fill in the entity ID, display name, and icon for each of the three slots
+3. The status items arrange horizontally in landscape and vertically in portrait
+4. The clock, weather, and status areas adapt their size and position to the available space
+
+**Automate It (optional):**
+- Home Assistant text entities allow automations to swap the entity assigned to any slot without touching the device.
+
+**Pixel Shift (0.6.2):**
+
+To protect long-running wall panels from burn-in, Ava slightly moves the complete clock, weather, and entity-status layer every 45 seconds. The shift is subtle — enough to change which pixels are on, but not enough to distract.
+
+---
+
+## Smart AOD (0.6.3)
+
+**Smart AOD** (Always-On Display power-saving mode) puts a dark cover over long-running displays when the device has been idle for a configurable time. It works on top of the Web screensaver, Simple Clock, and Quick Entity panel, so you can leave useful information visible at night without running the screen at full brightness.
+
+**What it does:**
+- After the idle timeout, a dark mask fades in over the current overlay
+- The mask strength is adjustable from 5% to 100%
+- Any touch, wake word, or screen interaction immediately fades the mask back out
+- The timer restarts automatically after each interaction
+- Each overlay has its own Smart AOD toggle and timeout, so they can be configured independently
+
+**Where to enable it:**
+
+| Overlay | Path |
+|---------|------|
+| Web Screensaver | **Settings → Screensaver → Smart AOD** |
+| Simple Clock | **Settings → Interaction → Information & Scenes → Simple Clock → Smart AOD** |
+| Quick Entity | **Settings → Interaction → Quick Entity → Smart AOD** |
+
+**Recommended starting values for wall panels:**
+- **Wait time:** 60 seconds of idle before dimming
+- **Mask strength:** 80% for OLED panels, 50% for LCD panels
+
+> Smart AOD works together with **Pixel Shift** and **Turn off in dark**. For the best burn-in protection, enable all three on panels that stay on 24/7.
+
 ---
 
 ## Screensaver Controls
@@ -155,7 +218,18 @@ When ambient light is very low (e.g., lights off at night), automatically turn o
 - Screen turns on when light restored (≥ 10 lx)
 - Both transitions are debounced to prevent flickering
 
-**Device-Specific Screen Control (Mod Hook):**
+### Motion-Aware Screensaver (0.6.1)
+
+When the screensaver uses the camera, those same frames now feed a lightweight motion probe. The screen can stay off or remain dimmed while the room is empty, then come back to full brightness the moment someone enters — without running heavy full-frame analysis continuously.
+
+This lowers background CPU while the screensaver is visible and restores normal operation as soon as interaction resumes. It works together with **Proximity Wake** and **Turn off in dark** for a smarter idle experience.
+
+**How to Enable:**
+1. Use a screensaver that accesses the camera, such as an MJPEG stream or camera-aware web screensaver
+2. Keep **Screensaver** enabled
+3. The motion probe runs automatically when the camera source is active
+
+**Device-Specific Screen Control (Mod Hook):
 
 On devices where the standard Android screen-off API doesn't work (e.g., Echo Show with Fire OS), Ava delegates to a device support mod if one is installed and enabled.
 
@@ -243,10 +317,18 @@ Pause the screensaver when another app is in foreground. This prevents the scree
 | Turn off in dark | Screensaver | Auto screen off in dark | Off |
 | Background Pause | Screensaver | Pause when another app is foreground | Off |
 | Proximity Wake | Screensaver | Auto wake when approached | Off |
-| Clock Wallpaper URL | Screensaver | Remote wallpaper behind clock | Empty |
+| Clock Wallpaper URL | Screensaver | Remote wallpaper behind clock (cached on disk) | Empty |
 | Wallpaper Refresh | Screensaver | Reload interval in seconds | 30 |
 | Dual Pane Wallpaper | Screensaver | Split view for wide screens | Off |
 | Dark Wallpaper Overlay | Screensaver | Black translucent overlay | Off |
+| Smart AOD | Screensaver | Idle dark mask for web screensaver | Off |
+| Smart AOD Wait | Screensaver | Seconds before mask appears | 60 |
+| Smart AOD Mask Depth | Screensaver | Darkness of the mask | 100% |
+| Simple Clock Status Slots | Interaction → Information & Scenes → Simple Clock | Up to 3 HA entity states replacing the date row | Off |
+| Pixel Shift | Interaction → Information & Scenes → Simple Clock | Subtle movement every 45s to prevent burn-in | Off |
+| Simple Clock Smart AOD | Interaction → Information & Scenes → Simple Clock | Idle dark mask for Simple Clock | Off |
+| Simple Clock Smart AOD Wait | Interaction → Information & Scenes → Simple Clock | Seconds before mask appears | 60 |
+| Simple Clock Smart AOD Mask Depth | Interaction → Information & Scenes → Simple Clock | Darkness of the mask | 100% |
 
 ---
 

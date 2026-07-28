@@ -4,6 +4,8 @@ Sendspin is Ava's integration with [Music Assistant](https://music-assistant.io/
 
 > **A note on positioning:** Sendspin's sync quality rivals dedicated multi-room systems, achieving what we call 5.4-level synchronization. But music playback is not Ava's main feature. Ava is first and foremost a voice satellite and smart home panel. Sendspin is a bonus that comes free with every Ava install. If you only need a media player, there are simpler apps. But if you already have Ava running as your voice satellite and smart home display, Sendspin turns it into a high-quality multi-room speaker at zero extra cost.
 
+> **0.5.9+** fixed FLAC fragment playback, removed the Device/Software Volume selector, and added physical volume-key sync. **0.6.2** strengthened discovery with MulticastLock, network-change re-registration, and outbound browse fallback.
+
 ---
 
 ## Overview
@@ -199,23 +201,25 @@ Go to **Settings** -> **Extensions** -> **Playback** -> **Media Player**
 | Setting | Description | Default |
 |---------|-------------|--------|
 | Music Assistant Media Controls | Show music controls during MA playback | Off |
-| Sendspin Volume Control | Device Volume or Software Volume | Device Volume |
 | Sendspin Optimization Mode | Recommended for low-memory devices | Off |
 | Sendspin Sync Offset | Fine-tune playback timing in milliseconds | 0 ms |
 | Sendspin Audio Format | Audio codec and quality | Automatic |
 | Sendspin Device Name | Name shown on Music Assistant server | System device name |
-| Sync device volume | Keep all related media volumes aligned | Off |
+| Volume Follow Rule | Independent / Follow device / Follow HA | Independent |
 
-### Volume Control Mode
+> The previous **Sendspin Volume Control** (Device Volume / Software Volume) selector was removed in 0.5.9. Ava now uses one consistent device media-volume path for Music Assistant and physical volume keys. The previous **Sync device volume** option was replaced by the three-way **Volume Follow Rule** in 0.6.2 — see [Music Playback → Volume Follow Rules](Music-Playback#volume-follow-rules-062) for the full table.
 
-| Mode | Description |
-|------|-------------|
-| Device Volume | Use the device hardware volume. Best for dedicated devices with physical buttons |
-| Software Volume | Software-based volume control. Best when device volume is fixed or unavailable |
+### Volume Follow Rule (0.6.2)
 
-### Sync Device Volume
+Three explicit, mutually exclusive modes:
 
-When enabled, volume changes on one Ava device propagate to all other Ava devices playing the same Music Assistant stream. This lets you control the volume of your entire home from any device.
+| Mode | Behavior |
+|------|----------|
+| **Independent** (default for new installs) | Device and HA volumes adjusted separately. |
+| **Follow device** | Device volume keys → Home Assistant. |
+| **Follow Home Assistant** | HA volume changes → device. |
+
+Only one follow direction can be active at a time, preventing the device and Home Assistant from repeatedly overriding each other. Existing users who enabled the previous volume-key sync option are migrated to **Follow device**.
 
 ### Ducking
 
@@ -272,6 +276,18 @@ Sendspin uses mDNS (the same technology as AirPlay and Chromecast) to find the M
 - Works automatically when Music Assistant is installed
 - Reconnects automatically if the server restarts
 - Discovers new servers when they appear on the network
+
+### Discovery & Connection Recovery (0.6.2)
+
+Sendspin's local-network discovery flow has been strengthened:
+
+- Ava holds the required **MulticastLock** while advertising or discovering.
+- Re-registers services after network changes.
+- Retries failed registrations with backoff.
+
+The default path still allows Music Assistant to connect to Ava. If no incoming connection arrives after a period of time, Ava silently browses for `_sendspin-server._tcp` and attempts an outbound connection. A failed or timed-out handshake returns to the original advertising and waiting flow without adding another setting.
+
+These changes improve cases where the service is enabled but Music Assistant cannot reliably discover the player on certain routers, customized Android systems, and Echo devices.
 
 ---
 

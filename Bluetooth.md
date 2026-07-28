@@ -4,6 +4,8 @@ Ava turns an Android device into a full Bluetooth gateway for Home Assistant —
 
 Compatible with Android 5-16.
 
+> **0.6.0** added IRK support for private address resolution and ESPHome 2026.8.1 compatibility. **0.6.1** hardened scanning for screen-off operation and completed tracked-device IRK management. **0.6.2** fixed presence stopping after screen-off on some Samsung/ROM combinations.
+
 ---
 
 ## Why Ava's Bluetooth Is Different
@@ -124,6 +126,16 @@ Go to **Settings** -> **Bluetooth**
 | RSSI Threshold | Signal strength threshold (left = near, right = far) | -80 dBm |
 | Away Delay | Seconds before marking as away (min: scan interval + 1) | 120s |
 | Add Bluetooth Device | Add devices to track by MAC address | — |
+| IRK Resolution | Resolve private addresses from paired-device bonding (root/Shizuku) | Auto |
+
+### IRK Support (0.6.0+)
+
+Bluetooth Presence supports **IRKs** (Identity Resolving Keys) for paired devices that rotate their private Bluetooth address. With root or Shizuku access, Ava reads the IRK from system bonding data and uses it to keep identifying the same device after its MAC address changes.
+
+- **Exact MAC matching still takes priority.** IRK resolution is only a fallback for resolvable private addresses (RPA); it does not interfere with ESPHome Bluetooth proxy forwarding.
+- Ava attempts to read the IRK automatically and only stores it after validating it against a nearby advertisement.
+- In 0.6.1+, the tracked-device management sheet lets you retry automatic bond-store lookup or paste, replace, and clear a 32-character hexadecimal or Base64 IRK manually. Ava validates and normalizes the key before using it.
+- An IRK can identify a device that is still advertising under a rotated address. It **cannot** force a phone or watch to advertise after its operating system stops broadcasting in Doze.
 
 ### Presence Alert Sound
 
@@ -241,6 +253,24 @@ On non-low-end devices, Ava runs a watchdog that monitors the BLE advertisement 
 4. Scan sessions are also periodically rotated to keep the BLE stack healthy
 
 This means Ava's Bluetooth proxy is self-maintaining — it does not require manual intervention or app restarts to recover from BLE stack issues.
+
+---
+
+## Bluetooth That Survives the Screen Turning Off (0.6.1+)
+
+Bluetooth presence and proxy operation now adapt when Android locks the screen. Ava uses targeted filters, a bounded wake lock and duty-cycled compatibility scanning instead of assuming every manufacturer will keep a normal application scan alive.
+
+- **Directed scan filters** are built from tracked MAC addresses, manufacturer IDs and service UUIDs so Android does not suspend an unfiltered BLE scan while the device is locked.
+- When a vendor stack stalls, Ava first pauses and restarts scanning **without disrupting Wi-Fi**.
+- **Shizuku** can request a deeper Bluetooth recovery.
+- **Rooted** devices can use the bundled native HCI/MGMT scanner when Android's public scanner is no longer sufficient.
+- The low-level path detects common chipset and manufacturer quirks, coordinates presence, proxy and advertising ownership, and avoids repeatedly killing the Bluetooth process. This is especially important on older or lower-memory hardware where Bluetooth and Wi-Fi share resources.
+
+### Screen-Off Fix (0.6.2)
+
+Fixed Presence Detection stopping after the screen turns off on some Samsung devices and customized Android ROMs. Ava builds directed scan filters from tracked MAC addresses, manufacturer IDs, and service UUIDs so Android does not suspend an unfiltered BLE scan while the device is locked. If scanning stalls, Ava restarts the scan path according to device capabilities and coordinates Bluetooth resources between Presence Detection, the Home Assistant Bluetooth Gateway, and the BLE proxy.
+
+> **Note:** Presence Detection and the Home Assistant Bluetooth Gateway remain separate systems. Disabling the corresponding feature or the Bluetooth master switch cleans up its scan, advertising, and proxy resources independently.
 
 ---
 

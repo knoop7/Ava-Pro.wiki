@@ -25,6 +25,8 @@ Download the latest version from GitHub Releases:
 
 Ava has a built-in auto-update feature. Once installed, it checks for updates periodically.
 
+> **Look for the icon:** Since 0.6.1, Ava uses a warm-brown geometric **A** icon across standard, round, adaptive and Android 14 monochrome launchers. The unnecessary splash screen has been removed, and existing users keep their current theme choice.
+
 ### Install
 
 1. Transfer APK file to your Android device

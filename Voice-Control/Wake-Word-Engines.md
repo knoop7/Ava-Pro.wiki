@@ -2,6 +2,8 @@
 
 Ava has two on-device wake word engines. Both run entirely locally — no audio leaves the device for wake detection. Compatible with Android 5-16.
 
+> **0.6.1** rewrote vsWakeWord's C++ inference path from the ground up, added an online model catalog, and introduced dual-stage microWakeWord verification. **0.6.2** fixed post-conversation delays, updated online model profiles, and added limited cross-window matching for `ok_nabu` and `ok_stop`.
+
 ## vsWakeWord: Browser Engine vs Ava Pro's Native C++ Port
 
 The original vsWakeWord by [jxlarrea](https://github.com/jxlarrea/voice-satellite-card-integration) is a browser-based engine — it runs in JavaScript inside a web page, using WebGPU compute shaders for inference. It is designed for the Voice Satellite browser extension that runs on top of Home Assistant's web UI.
@@ -136,6 +138,20 @@ The engine uses a multi-layer gating architecture. Each layer independently filt
 
 **Layer 6 — Adaptive Gain Normalization:** A smooth adaptive gain normalizes voice volume before inference. This ensures the engine sees consistently-leveled audio regardless of distance or microphone sensitivity, making detection more stable and faster to trigger.
 
+### Online Model Catalog & C++ Rewrite (0.6.1)
+
+The vsWakeWord engine received a substantial native rewrite. Ava now owns its C++ inference path, including ONNX model loading, log-mel processing, CTC decoding, threshold gates, consecutive-hit modes, cooldowns and clean post-dialogue reset behavior. This fixes models that were extremely difficult or impossible to trigger on some devices and gives downloaded models enough metadata to use their intended decoding strategy.
+
+vs models can now be discovered in an **online catalog**, downloaded with visible progress, removed again, and selected directly for **Wake Word 1** or **Wake Word 2**. A downloaded model is added to the active library immediately instead of showing as missing or requiring an application restart.
+
+### vsWakeWord Improvements (0.6.2)
+
+- **Post-conversation delay fixed.** VS Wake Word now resumes detection as soon as the normal audio window has refilled instead of remaining unresponsive for an additional period.
+- **Online model profiles updated.** Matching conditions for models including `alexa` and `jarvis` have been refined; previously downloaded profiles are normalized automatically.
+- **Cross-window matching for `ok_nabu` and `ok_stop`.** Carefully limited cross-window matching allows recognition to complete when there is a brief pause inside the phrase.
+
+> Actual VS Wake Word performance still depends on the model, language and accent, microphone, gain, and device performance.
+
 ### vsWakeWord Manifest
 
 Each vs model is a pair: `id.json` (manifest) + `id.ort` (model file). The manifest defines the wake word's phoneme targets, detection thresholds, and runtime behavior. Multiple pronunciations per wake word are supported.
@@ -158,6 +174,10 @@ Stop words interrupt the current conversation or stop Ava's response (e.g., time
 | Ok Stop | vsWakeWord | `ok_stop` | Stop word for vs engine (`stop_classifier: true`) |
 
 Stop-word detection only runs when actually needed (since 0.5.2): when a timer alarm is actively ringing, or when a voice session is in progress (Listening, Processing, Responding). During idle standby with no alarm, the stop model is skipped — cutting CPU load and heat.
+
+### microWakeWord Dual-Stage Verification (0.6.1)
+
+microWakeWord now performs a fast second verification over the captured wake phrase. A chance confidence spike is no longer enough: the same model must confirm the contiguous audio sample at a slightly stronger threshold before Ava opens the assistant. This dual-stage path specifically reduces false wakes caused by television and background conversation while preserving the existing voiceprint check when voiceprint protection is enabled.
 
 ## Engine Switching
 

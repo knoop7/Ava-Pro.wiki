@@ -2,6 +2,8 @@
 
 Floating windows overlay on top of any app, displaying clocks, weather, notifications, and music controls while a full-screen HA dashboard is visible.
 
+> Floating windows overlay the [Home Launcher](Home-Launcher) desktop and the [Browser](Browser) layer alike. The launcher hosts the app grid and widgets; floating windows are the always-visible chrome on top.
+
 ---
 
 ## Overview
