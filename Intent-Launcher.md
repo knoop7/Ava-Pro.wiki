@@ -1,40 +1,61 @@
 # Intent Launcher
 
-The Android Intent Executor allows you to remotely execute Android Intents from Home Assistant, opening apps or system settings on the Ava device.
+The Android Intent Executor allows you to remotely execute Android Intents from Home Assistant: open apps/settings (**launch**), or send **broadcast** intents (Home Assistant Companion compatible).
 
 ---
 
 ## Overview
 
-The Intent Launcher exposes a service in Home Assistant that can execute Android Intents remotely. This lets you open apps, launch system settings, or trigger any intent-based action from HA automations.
+Exposes the ESPHome service `launch_intent` with one required field, `intent_uri`.
+Keeping the service to one field avoids ESPHome exposing optional intent properties as
+required fields in Home Assistant.
 
-**What It Does:**
-- Execute Android Intents from Home Assistant automations
-- Open apps with custom URI schemes
-- Launch system settings pages
-- Trigger deep links in apps
-- Send broadcast intents to apps or system receivers
-- Control device behavior through intent actions
-
-**Why Use Intent Launcher:**
-- Automate app launching based on time, sensors, or voice commands
-- Create custom dashboards that launch specific apps
-- Integrate third-party apps into your smart home workflows
-- Remote control of Ava device without physical interaction
+| Mode | Equivalent HA Companion command |
+|------|----------------------------------|
+| Launch / activity URI | `command_activity` (URI style) |
+| Broadcast | `command_broadcast_intent` |
 
 ---
 
 ## Setup
 
-### Enable Intent Launcher
+1. **Settings** → **Device Controls** → **Diagnostic Sensors**
+2. Enable **Android Intent Executor**
+3. Enable **Show in Home Assistant**
 
-1. Go to **Settings** -> **Experimental**
-2. Turn on **Intent Launcher**
-3. Enable **Show in Home Assistant** to expose the service
+After enabling the service or upgrading from an older multi-field version, restart the
+voice satellite or reload the ESPHome integration so Home Assistant refreshes the schema.
 
 ---
 
-## How to Call
+## Service field
+
+| Field | Purpose |
+|-------|---------|
+| `intent_uri` | Launch URI, Android intent URI, or `broadcast:…` URI |
+
+### Auto dispatch
+
+1. `intent_uri` starts with `broadcast:` → broadcast  
+2. Otherwise → activity/URI launch
+
+### Broadcast URI
+
+Broadcast properties are encoded in the one URI field:
+
+| Property | URI source |
+|------|--------|
+| action | Bare body, `action` query parameter, or Android intent action |
+| package | Optional `package` query parameter or Android intent package |
+| class | Optional `class` query parameter or Android intent component |
+| extras | Optional `extras` query parameter or Android intent extras |
+
+`broadcast:ACTION` sends an implicit broadcast. Add `?package=PACKAGE` to target one
+application. Query parameter values must be URL-encoded when they contain `&`, `=` or `#`.
+
+---
+
+## Launch examples
 
 ```yaml
 action: esphome.device_name_launch_intent
@@ -42,27 +63,16 @@ data:
   intent_uri: "spotify://"
 ```
 
----
-
-## Supported Formats
-
-### Open App
-
-```
-intent_uri: "spotify://com.spotify.music"
-```
-
-### System Settings
-
-```
+```yaml
+# System settings
 intent_uri: "intent:#Intent;action=android.settings.SETTINGS;end"
 ```
 
-### Broadcast Intents
+---
 
-You can also send Android broadcasts instead of launching activities. Broadcasts are useful for triggering system events, app receivers, or device-level actions without bringing anything to the foreground.
+## Broadcast examples
 
-**Use the `broadcast:` prefix:**
+### Toggle Ava mic
 
 ```yaml
 action: esphome.device_name_launch_intent
@@ -70,218 +80,88 @@ data:
   intent_uri: "broadcast:com.example.ava.ACTION_TOGGLE_MIC"
 ```
 
-**Or use structured Home Assistant-style fields:**
+### Third-party broadcast
+
+The short form sends an implicit broadcast:
 
 ```yaml
-action: esphome.device_name_launch_intent
-data:
-  intent_action: "android.intent.action.BOOT_COMPLETED"
-  intent_package_name: "com.example.targetapp"
-  intent_extras: '{"key1":"value1"}'
-  intent_mode: "broadcast"
+intent_uri: "broadcast:com.sendspinlite.ACTION_DUCK"
 ```
 
-**Why broadcasts matter:**
-- Launch an activity and the user sees an app open. Send a broadcast and the device just reacts — silently, in the background.
-- Many apps expose hidden actions only through broadcasts: Tasker, KWGT, MacroDroid, custom alarm clocks, media players, and device control apps.
-- You can chain broadcasts from Home Assistant automations to make an Ava panel behave like a wall-mounted control surface that never leaves your dashboard.
+Use the package form when the receiver requires an explicitly targeted broadcast:
 
-### Other Examples
+```yaml
+intent_uri: "broadcast:com.sendspinlite.ACTION_DUCK?package=com.sendspinlite"
+```
 
-| Intent | Description |
-|--------|-------------|
-| `spotify://` | Open Spotify |
-| `youtube://` | Open YouTube |
-| `intent:#Intent;action=android.settings.WIFI_SETTINGS;end` | Open WiFi settings |
-| `intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end` | Open Bluetooth settings |
-| `intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end` | Open display settings |
-| `broadcast:com.example.ava.ACTION_TOGGLE_MIC` | Toggle Ava microphone |
+### Sleep as Android (HA docs example)
+
+```yaml
+intent_uri: "broadcast:com.urbandroid.sleep.alarmclock.START_SLEEP_TRACK?package=com.urbandroid.sleep"
+```
+
+### With extras
+
+```yaml
+intent_uri: "broadcast:?action=com.urbandroid.sleep.alarmclock.ALARM_STATE_CHANGE&package=com.urbandroid.sleep&extras=alarm_label%3Awork%2Calarm_enabled%3Afalse"
+```
+
+### Enable a mod
+
+```yaml
+intent_uri: "broadcast:?action=com.example.ava.ACTION_SET_MOD_ENABLED&package=com.example.ava&extras=mod_id%3Aecho_dot_led%2Cmod_enabled%3Atrue"
+```
+
+### Query-style URI (all in `intent_uri`)
+
+```yaml
+intent_uri: "broadcast:?action=com.example.ava.ACTION_APPLY_SETTINGS&package=com.example.ava&extras=setting_path%3Amicrophone.voicePrintEnabled%2Csetting_bool%3Atrue"
+```
 
 ---
 
-## Broadcast Intent Playbook
+## Extras types (HA Companion)
 
-The real power of the Intent Launcher is sending broadcasts. Here are practical patterns you can copy into Home Assistant automations.
+The decoded `extras` query value uses `name:value` pairs separated by `,`. Arrays use
+`;` between values. Append `:type` for explicit types.
 
-### 1. Control Ava Itself
+Guessing without type: digits → int, `true`/`false` → boolean, else string.
 
-Ava exposes several headless broadcast actions. You can call them from Home Assistant without opening the app.
+| Type | Example |
+|------|---------|
+| Integer | `EXTRA:101:int` |
+| Integer Array | `EXTRA:101;102;103:int[]` |
+| ArrayList\<Integer\> | `EXTRA:1;2;3:ArrayList<Integer>` |
+| Double | `EXTRA:10.1:double` |
+| Double Array | `EXTRA:10.1;10.2;10.3:double[]` |
+| Float | `EXTRA:10.1:float` |
+| Float Array | `EXTRA:10.1;10.2;10.3:float[]` |
+| Long | `EXTRA:101:long` |
+| Long Array | `EXTRA:101;102;103:long[]` |
+| Short | `EXTRA:1:short` |
+| Short Array | `EXTRA:1;2;3:short[]` |
+| Byte | `EXTRA:127:byte` |
+| Byte Array | `EXTRA:127;64:byte[]` |
+| Boolean | `EXTRA:true:boolean` |
+| Boolean Array | `EXTRA:true;true;false:boolean[]` |
+| Char | `EXTRA:a:char` |
+| Char Array | `EXTRA:a;b;c:char[]` |
+| String | `EXTRA:abc:String` |
+| String (urlencoded) | `EXTRA:%2C%3A%3B:String.urlencoded` |
+| String Array | `EXTRA:a;b;c:String[]` |
+| String Array (urlencoded) | `EXTRA:colon%3A;semicolon%3B:String[].urlencoded` |
+| ArrayList\<String\> | `EXTRA:a;b;c:ArrayList<String>` |
+| ArrayList\<String\> (urlencoded) | `EXTRA:colon%3A;comma%2C:ArrayList<String>.urlencoded` |
 
-**Toggle microphone:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_uri: "broadcast:com.example.ava.ACTION_TOGGLE_MIC"
-```
-
-**Restart the voice satellite:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_uri: "broadcast:com.example.ava.ACTION_RESTART_VOICE_SATELLITE"
-```
-
-**Grant Bluetooth permissions via ADB/root helper:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_uri: "broadcast:com.example.ava.ACTION_GRANT_BLUETOOTH"
-```
-
-**Check for updates:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_uri: "broadcast:com.example.ava.ACTION_CHECK_UPDATE"
-```
-
-**Apply settings from a JSON file on the device:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_uri: "broadcast:com.example.ava.ACTION_APPLY_SETTINGS"
-  intent_extras: '{"settings_file": "/sdcard/ava_headless.json"}'
-```
-
-> For the full list of Ava control broadcasts, see [ADB Commands](ADB-Commands).
-
-### 2. Talk to Tasker, MacroDroid, or KWGT
-
-Automation apps on Android listen for custom broadcasts. From Home Assistant you can fire a named broadcast and let the Android side handle the rest.
-
-**Trigger a Tasker task by name:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_action: "net.dinglisch.android.tasker.ACTION_TASK"
-  intent_package_name: "net.dinglisch.android.taskerm"
-  intent_extras: '{"task_name": "Bedtime"}'
-```
-
-**Tell KWGT to refresh a widget:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_action: "org.kustom.action.REFRESH_WIDGET"
-  intent_package_name: "org.kustom.widget"
-```
-
-### 3. System-Level Triggers
-
-Use broadcasts to interact with system receivers. These are global, so results depend on the ROM and Android version.
-
-**Simulate a media play/pause key:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_action: "android.intent.action.MEDIA_BUTTON"
-  intent_extras: '{"command": "togglepause"}'
-```
-
-**Ask the system to rescan media storage:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_action: "android.intent.action.MEDIA_MOUNTED"
-  intent_extras: '{"path": "/sdcard"}'
-```
-
-### 4. Custom App Receivers
-
-Many apps expose actions as broadcasts. Common patterns:
-
-**Start a music app playlist without opening its UI:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_action: "com.myapp.intent.PLAY_PLAYLIST"
-  intent_package_name: "com.myapp.music"
-  intent_extras: '{"playlist_id": "chill"}'
-```
-
-**Trigger an alarm/timer app:**
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_action: "com.alarm.app.DISMISS_ALARM"
-  intent_package_name: "com.alarm.app"
-```
-
-### 5. Complex Broadcast with Extras
-
-Most real-world broadcasts need extra data. Use the structured fields to pass key/value pairs.
-
-```yaml
-action: esphome.ava_launch_intent
-data:
-  intent_action: "my.custom.ACTION"
-  intent_package_name: "com.example.myapp"
-  intent_extras: |
-    {
-      "scene": "movie",
-      "brightness": "20",
-      "volume": "8"
-    }
-  intent_mode: "broadcast"
-```
-
-- `intent_action` = the broadcast action string
-- `intent_package_name` = which app should receive it
-- `intent_extras` = a JSON object of string key/value pairs
-- `intent_mode: broadcast` = tell Ava this is a broadcast, not an activity launch
-
-### 6. Chaining Broadcasts in an Automation
-
-Because broadcasts do not open an app window, you can fire several in sequence without the user seeing anything jump around.
-
-**"Movie night" automation:**
-
-```yaml
-automation:
-  - alias: "Movie Night on Ava Panel"
-    trigger:
-      - platform: state
-        entity_id: input_select.house_mode
-        to: "movie"
-    action:
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end"
-      - service: esphome.ava_launch_intent
-        data:
-          intent_action: "com.spotify.music.playlist"
-          intent_package_name: "com.spotify.music"
-          intent_extras: '{"playlist": "chill"}'
-          intent_mode: "broadcast"
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "broadcast:com.example.ava.ACTION_RESTART_VOICE_SATELLITE"
-```
-
-### 7. Security Notes
-
-- Broadcasts are background events. The target app must already be installed and must have a receiver that listens for the action you send.
-- Some system broadcasts require permissions or are ignored on newer Android versions. If a broadcast does nothing, check the Android logcat for a `SecurityException` or `NoReceiver` warning.
-- Avoid sending sensitive data in extras unless the receiver is in the same app or protected by a permission.
+Also accepted: `:urlencoded` and docs alias `:ArrayList.urlencoded`.
 
 ---
 
 ## Use Cases & Scenarios
 
-### 1. Morning Routine Automation
+### Morning routine
 
-**Scenario:** Start your day with personalized apps and settings
+Open Spotify, then switch to the display settings page five seconds later:
 
 ```yaml
 automation:
@@ -299,9 +179,7 @@ automation:
           intent_uri: "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end"
 ```
 
-### 2. Voice-Controlled App Launcher
-
-**Scenario:** Use voice commands to launch specific apps
+### Voice-controlled app launch
 
 ```yaml
 automation:
@@ -313,238 +191,40 @@ automation:
       - service: esphome.ava_launch_intent
         data:
           intent_uri: "netflix://"
-      - service: tts.speak
-        data:
-          message: "Launching Netflix"
 ```
 
-### 3. Guest Mode Configuration
+### Control Ava itself (headless)
 
-**Scenario:** Automatically configure device for guests
+No UI opens — the device just reacts:
 
 ```yaml
-automation:
-  - alias: "Activate Guest Mode"
-    trigger:
-      - platform: input_boolean
-        entity_id: input_boolean.guest_mode
-        to: "on"
-    action:
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "intent:#Intent;action=android.settings.WIFI_SETTINGS;end"
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "kiosk://com.example.kiosk"
+# Toggle microphone
+intent_uri: "broadcast:com.example.ava.ACTION_TOGGLE_MIC"
+
+# Restart the voice satellite
+intent_uri: "broadcast:com.example.ava.ACTION_RESTART_VOICE_SATELLITE"
+
+# Check for updates
+intent_uri: "broadcast:com.example.ava.ACTION_CHECK_UPDATE"
 ```
 
-### 4. Emergency Quick Actions
+> Full list of Ava control broadcasts: [ADB Commands](ADB-Commands).
 
-**Scenario:** Launch emergency apps or contacts
+### Talk to Tasker / MacroDroid / KWGT
+
+Trigger a Tasker task by name (extras are packed into the one URI):
 
 ```yaml
-automation:
-  - alias: "Emergency Call"
-    trigger:
-      - platform: event
-        event_type: emergency_triggered
-    action:
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "tel:911"
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "com.google.android.apps.maps"
+intent_uri: "broadcast:net.dinglisch.android.tasker.ACTION_TASK?package=net.dinglisch.android.taskerm&extras=task_name%3ABedtime"
 ```
 
-### 5. Media Control Integration
-
-**Scenario:** Control media apps based on presence or time
+Refresh a KWGT widget:
 
 ```yaml
-automation:
-  - alias: "Evening Music"
-    trigger:
-      - platform: sun
-        event: sunset
-    action:
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "spotify://playlist/37i9dQZF1DXcBWIGoYBM5M"
+intent_uri: "broadcast:org.kustom.action.REFRESH_WIDGET?package=org.kustom.widget"
 ```
 
-### 6. Headless Broadcast Workflows
-
-**Scenario:** Make the Ava panel react to house mode without opening apps
-
-```yaml
-automation:
-  - alias: "Bedtime on Kitchen Panel"
-    trigger:
-      - platform: state
-        entity_id: input_select.house_mode
-        to: "sleep"
-    action:
-      - service: esphome.kitchen_launch_intent
-        data:
-          intent_uri: "broadcast:com.example.ava.ACTION_TOGGLE_MIC"
-      - service: esphome.kitchen_launch_intent
-        data:
-          intent_action: "android.intent.action.VOICE_COMMAND"
-          intent_package_name: "com.google.android.googlequicksearchbox"
-          intent_mode: "broadcast"
-```
-
-### 7. Motion-Triggered Snapshot
-
-**Scenario:** A camera sees motion; the Ava panel takes a screenshot and saves it locally
-
-```yaml
-automation:
-  - alias: "Motion Snapshot from Front Door"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.front_door_motion
-        to: "on"
-    action:
-      - service: esphome.hallway_launch_intent
-        data:
-          intent_action: "com.example.ava.ACTION_SCREENSHOT"
-          intent_extras: '{"path": "/sdcard/Ava/snapshots/front_door.jpg"}'
-          intent_mode: "broadcast"
-```
-
----
-
-## App Integration Examples
-
-### Entertainment Apps
-
-| App | Intent URI | Use Case |
-|-----|------------|----------|
-| Spotify | `spotify://` | Launch music player |
-| Netflix | `netflix://` | Open streaming service |
-| YouTube | `youtube://` | Launch video platform |
-| Plex | `plex://` | Open media server |
-| VLC | `vlc://` | Launch media player |
-
-### Communication Apps
-
-| App | Intent URI | Use Case |
-|-----|------------|----------|
-| WhatsApp | `whatsapp://` | Open messaging |
-| Telegram | `tg://` | Launch chat app |
-| Discord | `discord://` | Open communication |
-| Zoom | `zoomus://` | Start video call |
-
-### Utility Apps
-
-| App | Intent URI | Use Case |
-|-----|------------|----------|
-| Google Maps | `com.google.android.apps.maps://` | Open navigation |
-| Chrome | `googlechrome://` | Launch browser |
-| Calculator | `calculator://` | Open calculator |
-| Camera | `camera://` | Launch camera |
-
----
-
-## Advanced Usage
-
-### Custom Intent Actions
-
-```yaml
-# Launch specific activity
-action: esphome.ava_launch_intent
-data:
-  intent_uri: "intent:#Intent;component=com.spotify.music/.MainActivity;end"
-
-# Pass extra data
-action: esphome.ava_launch_intent
-data:
-  intent_uri: "intent:#Intent;action=android.intent.action.VIEW;data=https://example.com;end"
-```
-
-### Conditional App Launching
-
-```yaml
-automation:
-  - alias: "Smart App Launcher"
-    trigger:
-      - platform: state
-        entity_id: sensor.time_of_day
-    action:
-      - choose:
-          - conditions:
-              - condition: state
-                entity_id: sensor.time_of_day
-                state: "morning"
-            sequence:
-              - service: esphome.ava_launch_intent
-                data:
-                  intent_uri: "spotify://playlist/morning"
-          - conditions:
-              - condition: state
-                entity_id: sensor.time_of_day
-                state: "evening"
-            sequence:
-              - service: esphome.ava_launch_intent
-                data:
-                  intent_uri: "netflix://"
-```
-
----
-
-## Path Discovery
-
-### Finding App Intent URIs
-
-1. **App Documentation**: Check app's developer documentation
-2. **Android Logcat**: Monitor logs when opening apps manually
-3. **Third-party Tools**: Use tools like "Intent Interceptor"
-4. **Community Resources**: Search HA community forums
-5. **Trial and Error**: Test common patterns (appname://, com.package.name)
-
-### System Intent Actions
-
-Common system settings intents:
-- `android.settings.SETTINGS` - Main settings
-- `android.settings.WIFI_SETTINGS` - WiFi settings
-- `android.settings.BLUETOOTH_SETTINGS` - Bluetooth settings
-- `android.settings.DISPLAY_SETTINGS` - Display settings
-- `android.settings.SOUND_SETTINGS` - Sound settings
-- `android.settings.APPLICATION_DETAILS_SETTINGS` - App info
-
----
-
-## Automation Strategies
-
-### 1. Multi-App Workflows
-
-Create sequences of app launches for complex routines:
-
-```yaml
-automation:
-  - alias: "Work Mode Setup"
-    trigger:
-      - platform: time
-        at: "09:00:00"
-    action:
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "slack://"
-      - delay: "00:00:03"
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "calendar://"
-      - delay: "00:00:03"
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "gmail://"
-```
-
-### 2. Context-Aware Launching
-
-Launch apps based on sensor data:
+### Weather-aware entertainment
 
 ```yaml
 automation:
@@ -572,146 +252,118 @@ automation:
                   intent_uri: "spotify://playlist/outdoor"
 ```
 
-### 3. Voice Integration
+### Movie night (chained broadcasts)
 
-Combine with Ava voice commands:
+Because broadcasts don't open a window, you can fire several in a row without anything jumping on screen:
 
 ```yaml
 automation:
-  - alias: "Voice App Launcher"
+  - alias: "Movie Night on Ava Panel"
     trigger:
-      - platform: conversation
-        command: "open {{ app_name }}"
+      - platform: state
+        entity_id: input_select.house_mode
+        to: "movie"
     action:
       - service: esphome.ava_launch_intent
-        data_template:
-          intent_uri: "{{ app_name }}://"
+        data:
+          intent_uri: "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end"
+      - service: esphome.ava_launch_intent
+        data:
+          intent_uri: "broadcast:com.spotify.music.playlist?package=com.spotify.music&extras=playlist%3Achill"
+      - service: esphome.ava_launch_intent
+        data:
+          intent_uri: "broadcast:com.example.ava.ACTION_RESTART_VOICE_SATELLITE"
 ```
+
+### Motion-triggered snapshot
+
+```yaml
+automation:
+  - alias: "Motion Snapshot from Front Door"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.front_door_motion
+        to: "on"
+    action:
+      - service: esphome.hallway_launch_intent
+        data:
+          intent_uri: "broadcast:com.example.ava.ACTION_SCREENSHOT?extras=path%3A%2Fsdcard%2FAva%2Fsnapshots%2Ffront_door.jpg"
+```
+
+---
+
+## App Integration Examples
+
+| Category | App | Intent URI |
+|----------|-----|------------|
+| Entertainment | Spotify | `spotify://` |
+| Entertainment | Netflix | `netflix://` |
+| Entertainment | YouTube | `youtube://` |
+| Entertainment | Plex | `plex://` |
+| Communication | WhatsApp | `whatsapp://` |
+| Communication | Telegram | `tg://` |
+| Communication | Discord | `discord://` |
+| System | WiFi settings | `intent:#Intent;action=android.settings.WIFI_SETTINGS;end` |
+| System | Bluetooth settings | `intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end` |
+| System | Display settings | `intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end` |
+| System | App info | `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;end` |
+
+### Finding an app's intent URI
+
+1. Check the app's own developer documentation
+2. Monitor `adb logcat` while opening the app manually
+3. Use a third-party inspector such as "Intent Interceptor"
+4. Search the Home Assistant community forums
+5. Trial and error: try `appname://` or `com.package.name`
 
 ---
 
 ## Working with Other Automation Tools
 
-### Combining with Tasker for Advanced Workflows
-
-Use Intent Launcher as the bridge between Home Assistant and Tasker's powerful Android automation capabilities. While Tasker handles complex device-level operations like sensor monitoring, file operations, and advanced system interactions, Intent Launcher provides the smart home context and remote access that Tasker lacks.
-
-**Example Integration**: Create a Tasker profile that monitors battery level and triggers a Home Assistant automation via Intent Launcher to launch a specific app when battery drops below 20%, while HA simultaneously adjusts smart home lighting to indicate charging status.
-
-### Enhancing Automate with Smart Home Context
-
-Automate excels at complex flow-based Android automation but operates in isolation from your smart home. Use Intent Launcher to inject real-world context into Automate flows - trigger Automate flows based on HA sensor states, or have Automate execute actions that launch specific apps through HA automations.
-
-**Example Integration**: Set up an Automate flow that controls device brightness based on ambient light sensors, then use Intent Launcher to launch different entertainment apps based on the time of day detected by Home Assistant's sun sensor.
-
-### Extending Android Shortcuts with Automation
-
-Android Shortcuts provide convenient manual access but lack automation intelligence. Use Intent Launcher to transform static shortcuts into dynamic, context-aware launchers that adapt to your current situation, location, and smart home state.
-
-**Example Integration**: Create a "Movie Time" shortcut that normally launches Netflix, but through Intent Launcher and HA automation, it launches Disney+ when kids are detected home, or launches Prime Video when it's raining outside.
+- **Tasker** — Intent Launcher is the bridge between HA state and Tasker's device-level automation. Example: an HA automation fires a Tasker task via broadcast when the battery drops below 20%, while HA adjusts lighting to indicate charging.
+- **Automate** — inject smart-home context into an Automate flow, or have Automate trigger an app launch through HA.
+- **Android Shortcuts** — turn a static shortcut into a context-aware one, e.g. a "Movie Time" shortcut that opens Disney+ instead of Netflix when the kids are home.
 
 ---
 
-## Home Assistant Integration
-
-### Status Entity
+## Status entity
 
 ```
 sensor.your_device_name_intent_launcher_status
 ```
 
-### Service Call Format
-
-```yaml
-service: esphome.ava_launch_intent
-data:
-  intent_uri: "app://"
-```
-
-### Automation Examples
-
-#### Time-Based Launch
-```yaml
-automation:
-  - alias: "Open Spotify in the morning"
-    trigger:
-      - platform: time
-        at: "07:00:00"
-    action:
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "spotify://"
-```
-
-#### Sensor-Based Launch
-```yaml
-automation:
-  - alias: "Launch entertainment when presence detected"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.living_room_presence
-        to: "on"
-    action:
-      - service: esphome.ava_launch_intent
-        data:
-          intent_uri: "netflix://"
-```
-
-#### Voice-Activated Launch
-```yaml
-automation:
-  - alias: "Voice app launcher"
-    trigger:
-      - platform: conversation
-        command: "launch {{ app }}"
-    action:
-      - service: esphome.ava_launch_intent
-        data_template:
-          intent_uri: "{{ app }}://"
-```
-
 ---
 
-## Troubleshooting
+## FAQ
 
-### Common Issues
+### Why did older releases require every field?
 
-#### Intent Not Executing
-1. Check if Intent Launcher is enabled
-2. Verify Show in Home Assistant is enabled
-3. Confirm intent URI format is correct
-4. Check if target app is installed
+ESPHome’s service schema has no optional-argument flag. Ava now exposes only `intent_uri`
+and parses all properties from it. If Home Assistant still shows the old fields, restart the
+voice satellite or reload the ESPHome integration.
 
-#### App Not Opening
-1. Ensure app is installed on the device
-2. Verify correct intent URI for the app
-3. Some apps use different URI schemes
-4. Check if app supports intent launching
+### Intent not executing?
 
-#### Service Not Found
-1. Restart Ava voice satellite
-2. Check HA log for errors
-3. Verify device is online
-4. Re-enable Intent Launcher
+1. Intent Launcher + Show in Home Assistant enabled  
+2. After schema change, reconnect device / reload ESPHome integration  
+3. Verify that HA shows only `intent_uri`  
+4. Add `?package=PACKAGE` if an implicit third-party broadcast is not received  
+5. URL-encode query values containing reserved characters
 
-### Debugging Tips
+### Broadcast vs launch
 
-1. **Check Logs**: Monitor HA logs for intent execution errors
-2. **Test Manually**: Try launching apps manually first
-3. **Use Simple Intents**: Start with basic app URIs
-4. **Verify App Installation**: Confirm apps are installed
-5. **Check Permissions**: Ensure Ava has necessary permissions
+- Launch opens a UI (`startActivity`)  
+- Broadcast notifies a receiver (`sendBroadcast`) — screen may not change  
 
 ---
 
 ## Best Practices
 
-1. **Test Intents**: Always test intent URIs before adding to automations
-2. **Use Delays**: Add delays between multiple app launches
-3. **Error Handling**: Include fallback actions in automations
-4. **Document URIs**: Keep a list of working intent URIs
-5. **Monitor Status**: Use the status entity to verify execution
-6. **Version Compatibility**: Check app updates don't break intent URIs
+1. Test each `intent_uri` manually (e.g. via the HA Developer Tools service call) before wiring it into an automation
+2. Add short `delay:` steps between chained launches so the target app has time to come to the foreground
+3. Prefer `broadcast:` over launch when you don't want the screen to change
+4. Add `?package=PACKAGE` whenever a third-party broadcast isn't received — many OEM ROMs block implicit broadcasts
+5. Keep a personal list of working `intent_uri` values; app updates occasionally change their URI scheme
 
 ---
 
