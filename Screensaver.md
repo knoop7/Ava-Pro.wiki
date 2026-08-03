@@ -8,6 +8,8 @@ The screensaver system displays beautiful content when your device is idle, whil
 
 > **0.6.3** adds **Smart AOD**: an idle dark mask that dims the Web screensaver, Simple Clock, or Quick Entity panel to reduce burn-in and power use. Any touch or voice interaction fades the mask back to full brightness and restarts the timer.
 
+> **0.6.4** rebuilds the Xiaomi-style screensaver as **Dawn · Magazine Screensaver**: rotating artwork with time, date, a short quote, and up to four live Home Assistant status capsules, plus a weather forecast strip.
+
 ---
 
 ## Overview
@@ -15,45 +17,49 @@ The screensaver system displays beautiful content when your device is idle, whil
 When the device is idle for a period of time, Ava automatically displays a screensaver. Touch the screen to exit.
 
 **Screensaver Types:**
-- Xiaomi Wallpaper (recommended)
+- Dawn · Magazine Screensaver (recommended, formerly Xiaomi Wallpaper)
 - Web Screensaver
 - Image Screensaver
 - Simple Clock (floating window, see [Floating Windows](Floating-Windows))
 
 ---
 
-## Xiaomi Wallpaper
+## Dawn · Magazine Screensaver (0.6.4)
 
-Xiaomi Wallpaper is Ava's built-in beautiful screensaver, mimicking Xiaomi phone's wallpaper style.
+The former Xiaomi-style screensaver has been rebuilt as **Dawn · Magazine Screensaver**. It treats the idle screen like a new magazine page at the start of the day: a rotating wallpaper establishes the atmosphere, while time, date, a short quote, weather, and a few chosen Home Assistant states remain glanceable without taking over the composition.
 
-### Display Content
+Dawn automatically selects a corner, centered, or dashboard layout based on the available weather data, status capsules, and portrait/landscape space — nothing needs to be hand-tuned per orientation.
 
-```
-┌─────────────────────────────────────┐
-│                                     │
-│           12:34                     │
-│                                     │
-│     Thursday, January 9, 2026       │
-│                                     │
-│                                     │
-│                                     │
-└─────────────────────────────────────┘
-```
+### Entity Slots
 
-### Features by Language
+Up to **four Home Assistant entity slots** can be configured. Sensors, binary sensors, lights, and switches appear as compact status capsules with icons inferred from their entity type and name.
 
-| Feature | Chinese Environment | English Environment |
-|---------|--------------------|--------------------|
-| Time | 24-hour format | 24-hour format |
-| Date | 2026年1月9日 星期四 | Thursday, January 9, 2026 |
-| Poetry | Shown (changes on refresh) | Hidden |
+A **weather entity** is treated specially: instead of becoming another capsule, it supplies a forecast strip along the bottom whenever forecast data is available.
+
+Path: **Ava Settings → Screensaver → Magazine & Content → Entity Slots**
+
+### Wallpaper Source
+
+The wallpaper source is configurable:
+
+- Point it at a JSON API, or an address that directly returns a random image
+- Leave it empty to use Ava's default source
+
+Images are preloaded before each transition, and the last successful image is replayed from cache during startup or a temporary network outage, so the screen is never left blank.
+
+Path: **Ava Settings → Screensaver → Magazine & Content → Wallpaper Source**
+
+### Compatibility
+
+Dawn includes compatibility handling for older Android WebView versions and pushes an initial batch of Home Assistant data on load, keeping the page useful on the older wall panels that Ava commonly supports.
 
 ### How to Enable
 
 1. Go to **Settings** -> **Screensaver**
 2. Turn on **Screensaver** switch
-3. Turn on **Xiaomi Wallpaper** switch
-4. Set **Timeout** (how long before screensaver shows)
+3. Turn on **Dawn · Magazine Screensaver** switch
+4. Configure up to 4 entity slots and a wallpaper source under **Magazine & Content**
+5. Set **Timeout** (how long before screensaver shows)
 
 ---
 
@@ -309,7 +315,9 @@ Pause the screensaver when another app is in foreground. This prevents the scree
 | Setting | Location | Description | Default |
 |---------|----------|-------------|---------|
 | Enable Screensaver | Screensaver | Enable/disable screensaver | Off |
-| Xiaomi Wallpaper | Screensaver | Use built-in Xiaomi Wallpaper | Off |
+| Dawn · Magazine Screensaver | Screensaver | Rotating artwork + HA entity slots + weather strip (formerly Xiaomi Wallpaper) | Off |
+| Dawn Entity Slots | Screensaver → Magazine & Content | Up to 4 HA entities shown as status capsules | Empty |
+| Dawn Wallpaper Source | Screensaver → Magazine & Content | Custom JSON/image API, empty = default | Empty |
 | Screensaver URL | Screensaver | Custom web screensaver address | Empty |
 | Show Screensaver URL | Screensaver | Show URL entity in HA | Off |
 | Show in HA | Screensaver | Show screensaver control in HA | Off |
@@ -375,7 +383,7 @@ data:
 
 1. Check network connection
 2. Check if URL is accessible
-3. Try using built-in Xiaomi Wallpaper
+3. Try using built-in Dawn · Magazine Screensaver
 4. Try switching render mode
 
 ### Light sensor not working?

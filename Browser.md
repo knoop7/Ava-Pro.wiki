@@ -6,6 +6,8 @@ The built-in browser lets you display web pages inside Ava, such as Home Assista
 
 > **0.6.2** added a configurable edge sidebar with Web Console, HTTP Page Boost for plain-HTTP pages, and Gecko engine install/crash fixes.
 
+> **0.6.4** adds **Dual Pages**: two live, independently focused System WebViews on one screen with an adjustable split.
+
 ---
 
 ## Overview
@@ -208,6 +210,55 @@ GeckoView provides a modern browser engine for devices with outdated or missing 
 
 ---
 
+## Dual Pages (0.6.4)
+
+Dual Pages turns one display into two live web surfaces that remain visible and usable at the same time, instead of treating a large display as one oversized phone page. They sit side by side in landscape and stack vertically in portrait. This is not a tab switcher or a static preview — both System WebViews stay present, and either one can become the active working page with a tap.
+
+**Available for System WebView only** — the option is hidden while the Gecko engine is selected.
+
+### Adjustable Split
+
+The size of the two panes is adjustable rather than locked to a half-screen layout. The default is 5:5, with independent weights from 1 to 9 per pane, so one page can become the primary workspace and the other a narrow companion.
+
+### Two Independent URL Entities
+
+The existing Home Assistant browser URL entity continues to control the left/top page. A second entity, `text.your_device_name_ha_remote_url_right`, controls the right/bottom page.
+
+```yaml
+# Left / top page
+service: text.set_value
+target:
+  entity_id: text.your_device_name_ha_remote_url
+data:
+  value: "http://your-ha-address:8123/lovelace/0"
+
+# Right / bottom page
+service: text.set_value
+target:
+  entity_id: text.your_device_name_ha_remote_url_right
+data:
+  value: "http://your-ha-address:8123/lovelace/1"
+```
+
+Tapping either page gives it focus. URL editing, refresh, cache cleanup, and Web Console actions then apply to the focused page. Console messages carry `[L]` or `[R]` markers so you can tell which page produced them. Settings such as page scale, text size, and User Agent refresh both pages when necessary. Each pane also has its own pull-to-refresh path.
+
+### Use Cases
+
+- **Two Home Assistant dashboards** — a whole-home overview on one side, a room-specific dashboard on the other, each keeping the layout built for its job.
+- **Live context beside controls** — a camera, doorbell, solar-production chart, or music interface next to the HA controls that act on it.
+- **A shared information display** — a household dashboard or calendar paired with a stock ticker, news feed, transit board, or weather radar. Ava is only hosting the pages, so existing authenticated web tools can be paired without a dedicated integration for each source.
+
+### Setup
+
+1. Go to **Settings** -> **Browser** -> **Page Display** -> **Dual Pages**
+2. Ensure the render engine is **System WebView** (Dual Pages is hidden under GeckoView)
+3. Adjust the left/right (or top/bottom) weight, 1-9 each
+4. Set `text.your_device_name_ha_remote_url` and `text.your_device_name_ha_remote_url_right` to the two pages you want to show
+
+Path: **Ava Settings -> Browser -> Page Display -> Dual Pages**
+
+---
+
 ## Features
 
 ### Basic Features
@@ -267,6 +318,8 @@ Go to **Settings** -> **Browser**
 | Sync Current URL | Sync browser URL to HA entity | Off |
 | Advanced Control | Enable remote browser commands | Off |
 | Scale Slider Entity | Expose scale slider in HA | Off |
+| Dual Pages | Two independent WebViews with adjustable split (System WebView only) | Off |
+| Dual Pages Split | Left/right (or top/bottom) weight, 1-9 each | 5:5 |
 
 ### Render Mode
 

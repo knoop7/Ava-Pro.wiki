@@ -53,6 +53,13 @@ Broadcast properties are encoded in the one URI field:
 `broadcast:ACTION` sends an implicit broadcast. Add `?package=PACKAGE` to target one
 application. Query parameter values must be URL-encoded when they contain `&`, `=` or `#`.
 
+**HA Companion aliases (0.6.4):** the long-form Home Assistant Companion query keys
+`intent_action`, `intent_package_name`, `intent_class_name`, and `intent_extras` are also
+accepted as aliases for `action`/`package`/`class`/`extras` inside the same `intent_uri`
+query string — useful when copying examples straight from HA Companion docs. **Values
+embedded directly in the URI always win**; the aliased keys only fill in whatever the URI
+itself did not specify.
+
 ---
 
 ## Launch examples

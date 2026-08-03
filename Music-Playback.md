@@ -2,7 +2,7 @@
 
 Ava can serve as a Home Assistant media player, playing music and voice announcements. It also supports Music Assistant integration via Sendspin for multi-room audio sync.
 
-> **0.5.9+** added a detailed music player with synced lyrics, reorganized media/volume settings, and a Mini player cover ring. **0.6.0** made the progress bar seekable and fixed lyric/progress edge cases. **0.6.2** introduced explicit Volume Follow Rules and unified media overlay pause behavior.
+> **0.5.9+** added a detailed music player with synced lyrics, reorganized media/volume settings, and a Mini player cover ring. **0.6.0** made the progress bar seekable and fixed lyric/progress edge cases. **0.6.2** introduced explicit Volume Follow Rules and unified media overlay pause behavior. **0.6.4** switches the primary lyrics source to LRCLIB, tightens duration/artist matching, and adds pause-recovery for the media overlay.
 
 ---
 
@@ -125,6 +125,19 @@ Fixes in 0.6.0: lyrics starting midway after a track change, jumping to the firs
 
 ---
 
+## Better Lyrics Matching & Synchronization (0.6.4)
+
+**LRCLIB** is now Ava's primary lyrics source. A request that times out after 5 seconds, returns no useful result, or fails validation automatically falls back to QQ Music; the QQ Music path also performs one short retry when needed.
+
+**Matching improvements:**
+- Track duration and multiple artists are considered more carefully, reducing cases where a different recording with the same title supplies the lyrics
+- Known spoken-track and no-lyrics placeholders are filtered out
+- A track without artist metadata no longer inherits the previous track's artist
+
+**Smoother sync:** small one- or two-second progress corrections from the upstream player now use hysteresis, keeping the lyric window from jumping backward and forward around a line boundary. Deliberate, larger seeks still realign the lyrics immediately.
+
+---
+
 ## Mini Player Cover Ring (0.6.0)
 
 The **Mini player control** lets the full music interface collapse smoothly into a circular cover ring at the edge of the screen instead of disappearing or occupying the whole display.
@@ -216,6 +229,15 @@ The Home Assistant media player and Sendspin now share the same pause behavior.
 - Repeated paused states no longer keep resetting the timer.
 - Resuming playback immediately cancels the hide task and restores the previous title, artwork, progress, and floating-button position.
 - Fade transitions now run on the Compose drawing layer, improving reliability on vendor systems where View alpha animations were inconsistent.
+
+### Pause Recovery (0.6.4)
+
+The media overlay no longer gets caught between a paused state and its idle timer.
+
+- In **minimal mode with the floating button disabled**, pausing playback now fades the overlay out after 20 seconds
+- If the upstream player is still not ready to resume 10 seconds later, Ava clears stale title/artist identity and waits for fresh metadata instead of leaving old media information stuck on screen
+- With the **floating button enabled**, or when using the **detailed player**, the established 10-second pause behavior is unchanged
+- Resuming playback cancels the pending cleanup
 
 ---
 

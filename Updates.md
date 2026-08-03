@@ -2,7 +2,7 @@
 
 Ava can update itself two ways: an in-app stable updater that compares against `version.json`, and a native Home Assistant **Update entity** that reads GitHub releases (including beta artifacts) and installs through Android's Download Manager.
 
-> The HA Update entity shipped in **0.6.1** ("Every Screen, One System"); SHA-256 verification, dismissed-stable memory and language-based download routes were tightened in **0.6.2**.
+> The HA Update entity shipped in **0.6.1** ("Every Screen, One System"); SHA-256 verification, dismissed-stable memory and language-based download routes were tightened in **0.6.2**. **0.6.4** adds an on-device **Software Update Center** that brings release notes, version selection, downloads, and installation together in one page.
 
 ---
 
@@ -63,6 +63,42 @@ Choosing **Later** in the stable update dialog now remembers the dismissed stabl
 A newer `versionName`, `versionCode`, or a different sha clears the match automatically, so the next genuine release will prompt again.
 
 The HA Update entity remains available for administrators who intentionally deploy beta or rebuilt artifacts, regardless of the in-app "Later" choice.
+
+---
+
+## Software Update Center (0.6.4)
+
+The **Software Update** page under Device Services brings the complete update flow onto the device itself.
+
+**What it shows:**
+- The installed version
+- The full GitHub release notes for every published release
+- Every published Ava release that includes an APK, not just the latest one
+
+**What you can do:**
+- Update or reinstall the latest version
+- Manually select an older release when troubleshooting requires it
+- Download, verify, and install as one continuous task with visible progress
+
+**Defaults:**
+
+| Option | Default |
+|--------|---------|
+| Automatic updates | On |
+| Check at startup | On |
+| Home Assistant update entity | On |
+| Reopen Ava after an update | On |
+| Start Ava's core services after installation | Off |
+
+**Mutually exclusive:** **Ignore Updates** and **Auto Update** cannot both be enabled — the device cannot be configured to both install and ignore the same release.
+
+**Downloader:** Ava can use its built-in downloader or the Android system downloader. Without Root, Shizuku, or Device Owner privileges, Android still shows its normal installation confirmation dialog.
+
+**Downgrading:** Android prevents installing an older version over a newer one. To downgrade, export the Ava configuration, uninstall the current version, install the older APK, then import the configuration again.
+
+Path: **Ava Settings -> Device Services -> Software Update**
+
+Thanks to `@realroywalker` for requesting improved update controls in [#156](https://github.com/knoop7/Ava/issues/156).
 
 ---
 

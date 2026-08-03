@@ -2,7 +2,7 @@
 
 The optional Home launcher turns an Ava device into a complete Android desktop rather than a single row of application shortcuts. Applications and widgets can be dragged from their drawers and placed freely across multiple pages, with independent layouts for portrait and landscape, icon packs, wallpaper, and a kiosk-friendly app filter.
 
-> The app filter was introduced in **0.6.0** ("The Circle Is Complete"); the full multi-page desktop workspace shipped in **0.6.1** ("Every Screen, One System").
+> The app filter was introduced in **0.6.0** ("The Circle Is Complete"); the full multi-page desktop workspace shipped in **0.6.1** ("Every Screen, One System"). **0.6.4** fixes the Mini launcher's four-button row overflowing compact square displays (~480x480).
 
 ---
 
@@ -81,6 +81,10 @@ Rotating the device no longer stretches widgets or leaves unreachable rows and c
 ### Desktop Lock
 
 The desktop can be locked against edits while still allowing a long press to reopen desktop tools. Application actions and widget removal remain contextual.
+
+### Compact Display Fix (0.6.4)
+
+The Mini launcher keeps its four-button layout within compact square displays around 480x480 instead of allowing controls to overflow the screen. Near-square screens (width/height difference under 50dp, shortest side ≤ 500dp) now use fixed, tighter icon size, label size, and padding instead of the tablet scaling curve.
 
 ---
 

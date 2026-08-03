@@ -4,6 +4,8 @@ Configure how Ava captures and processes audio from the microphone.
 
 Compatible with Android 5-16.
 
+> **0.6.4** extends Software Mic Gain to negative values (attenuation) and splits recording device routing out from the System Recording Mode.
+
 ---
 
 ## System Recording Mode
@@ -35,7 +37,27 @@ Choose how the microphone captures audio:
 
 ## Software Mic Gain
 
-Boost PCM audio before wake word detection and streaming. Range: 0-24 dB.
+Adjust PCM audio before wake word detection and streaming. **Range: -24 dB to +24 dB** (0.6.4; previously 0-24 dB, positive only).
+
+- **Positive values** amplify a quiet input
+- **Negative values** attenuate a microphone that is too loud or captures too much background noise
+- Default remains 0 dB
+
+---
+
+## Recording Device Routing (0.6.4)
+
+Recording device routing is now a separate choice from the **System Recording Mode** above (Android's AudioSource mode).
+
+| Option | Description |
+|--------|-------------|
+| Auto | Let Android pick the input device |
+| Built-in microphone | Force the device's built-in mic |
+| USB microphone | Force a connected USB mic, with safe fallback to the default input if the requested USB device is unavailable |
+
+Path: **Ava Settings → Voice Config → Microphone**
+
+Thanks to `@lone-baggie` for requesting explicit USB microphone selection in [#157](https://github.com/knoop7/Ava/issues/157).
 
 ---
 
