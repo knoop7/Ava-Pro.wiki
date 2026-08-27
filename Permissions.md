@@ -70,6 +70,8 @@ This grants the forked Shizuku the `WRITE_SECURE_SETTINGS` permission, allowing 
 
 Root access provides the most stable operation for 24/7 panel use.
 
+> **0.6.7:** The Root page now clearly explains that Ava works without Root. On an already rooted device, Root is simply an optional path to higher privileges.
+
 ### Root Status
 
 Check root status in **Settings** -> **Permissions** -> **Root Status**:

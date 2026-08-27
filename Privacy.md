@@ -51,6 +51,12 @@ If Ava used a hidden analytics service, most users would never know it exists, n
 - Only if the device can reach `m.clarity.ms` (if your network blocks it, Clarity silently does nothing)
 - Clarity cache is cleared on every app launch, no persistent tracking data accumulates
 
+### Anonymous Statistics Switch (0.7.3)
+
+0.7.3 adds a dedicated **Anonymous stats** toggle. Turning it off immediately pauses Clarity and clears its local cache — no residual data remains on the device.
+
+Path: **Settings → Advanced → Anonymous stats**
+
 **Read Microsoft Clarity's own privacy policy yourself:**
 - [Microsoft Clarity Privacy](https://clarity.microsoft.com/privacy)
 - [Microsoft Privacy Statement](https://privacy.microsoft.com/en-us/privacystatement)
@@ -58,9 +64,13 @@ If Ava used a hidden analytics service, most users would never know it exists, n
 
 You do not need to take our word for it. Read Microsoft's own documents and make your own judgment.
 
+### Download Route Policy (0.7.3)
+
+Ava downloads updates and mod catalog data from GitHub. In Chinese and Russian language environments, GitHub access can be unreliable — Ava retains mirror routes as an availability fallback for these locales. All other locales use official GitHub URLs only.
+
 ### Voice Audio
 
-- Wake word detection runs **entirely on-device** (microWakeWord TFLite or vsWakeWord ONNX)
+- Wake word detection runs **entirely on-device** (microWakeWord TFLite or OpenWakeWord ONNX)
 - Voice recordings are sent **only to your Home Assistant** via ESPHome protocol on your local network
 - Ava does not send voice audio to Microsoft, Google, or any third-party server
 - If you block external internet access, voice still works, it only needs LAN access to HA

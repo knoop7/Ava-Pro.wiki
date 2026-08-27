@@ -4,7 +4,7 @@ Sendspin is Ava's integration with [Music Assistant](https://music-assistant.io/
 
 > **A note on positioning:** Sendspin's sync quality rivals dedicated multi-room systems, achieving what we call 5.4-level synchronization. But music playback is not Ava's main feature. Ava is first and foremost a voice satellite and smart home panel. Sendspin is a bonus that comes free with every Ava install. If you only need a media player, there are simpler apps. But if you already have Ava running as your voice satellite and smart home display, Sendspin turns it into a high-quality multi-room speaker at zero extra cost.
 
-> **0.5.9+** fixed FLAC fragment playback, removed the Device/Software Volume selector, and added physical volume-key sync. **0.6.2** strengthened discovery with MulticastLock, network-change re-registration, and outbound browse fallback.
+> **0.5.9+** fixed FLAC fragment playback, removed the Device/Software Volume selector, and added physical volume-key sync. **0.6.2** strengthened discovery with MulticastLock, network-change re-registration, and outbound browse fallback. **0.6.5** added a five-band equalizer for Music Assistant. **0.6.6** reduced drift after track changes. **0.6.8** formally integrated the Music Assistant WebSocket API, adding a touch-friendly music console with queue management, playback transfer, and per-device sync delay. **0.6.9** added per-device sync delay calibration, lyric offset/follow controls, and clearer speech during audio playback. **0.7.3** added stable playback group identities with cross-group isolation, preventing independent Sendspin groups from contaminating each other's queue and display.
 
 ---
 
@@ -291,6 +291,144 @@ These changes improve cases where the service is enabled but Music Assistant can
 
 ---
 
+## Music Assistant Console (0.6.8)
+
+0.6.8 formally integrates the Music Assistant WebSocket API. After sign-in, a touch-friendly music rail opens beside the detailed player, keeping everyday music controls available without leaving the dashboard.
+
+**The music console supports:**
+- Browse playlists and play the whole list or one song
+- See what is coming next (Up Next) and rearrange the queue
+- Jump directly to a track
+- Transfer playback to another room
+- Adjust room volume and sync delay per device
+- Rebuild a synchronized speaker group
+- Auto-stop timer (sleep timer)
+- Repeat, shuffle, and autoplay toggles
+- Favorite a song
+- Clear the queue
+- Smooth track transitions
+
+The console adapts across phone-shaped displays, portrait wall panels, landscape screens, and smaller older devices. Up Next, Library, and Sync use a moving top selector. Speakers, Sync delay, Sleep, and More can all scroll fully on small and landscape screens.
+
+**Connection:** Ava can find MA servers on the local network and also supports a manual address, account sign-in, and an optional mTLS client certificate. These credentials enable the richer controls only. Audio still travels through Sendspin; MA does not replace the existing audio path. If no MA account is configured, the server is temporarily unavailable, or the user signs out, Sendspin playback, progress, and lyric calibration continue to work.
+
+Path: **Ava Settings -> Interaction -> Media & Playback -> Music Assistant sign-in**
+
+### Keeping Multiple Rooms Together
+
+After speakers are synchronized, the rail separates **This device** from **Other devices**. When another room also runs a current Ava version, its sync delay can be adjusted from the screen in front of you. Other brands honestly ask you to make the adjustment on that device rather than presenting a slider that cannot work.
+
+Returning to the center 0ms point gently snaps into place and shows **Auto calibrate**, making it easy to return to the baseline after a manual adjustment.
+
+Music transfer recognizes devices already synchronized with this one, so a member of the same group is not offered again as a transfer target. **Clear peer on unsync** under More can remove a stale post-group queue when a device leaves a synchronized group.
+
+---
+
+## Five-Band Equalizer (0.6.5)
+
+Ava Pro includes a custom five-band equalizer for Music Assistant / Sendspin playback, working directly inside Ava's own music pipeline with no root access or manufacturer EQ required.
+
+| Band | Frequency |
+|------|-----------|
+| 1 | 80 Hz |
+| 2 | 250 Hz |
+| 3 | 1 kHz |
+| 4 | 4 kHz |
+| 5 | 10 kHz |
+
+Each band is adjustable from -10 dB to +10 dB. The equalizer is disabled by default and does not alter TTS, wake sounds, or calls. Use matching curves across a synchronized group for a consistent multi-room sound.
+
+Path: **Ava Settings -> Interaction -> Media & Playback -> Music Assistant -> Audio equalizer**
+
+---
+
+## Sync Delay Calibration (0.6.9)
+
+When the same song is playing in the living room and kitchen, a slight timing difference may become noticeable while standing between them. The sync delay control in the Music Assistant console can adjust one Ava until the beat from both rooms meets again.
+
+Every device also has a different speaker. A bedside unit may have too much bass, while voices may sound dull on an older kitchen tablet. The five-band equalizer can tune each Ava separately instead of applying one sound to every room.
+
+Sync delay and the five-band equalizer are controls made specifically for Ava devices. They work through local communication between Ava players, so both the device showing the controls and the player being adjusted need a current Ava version that supports them. Other Music Assistant players can still join playback and synchronization normally; their sound can be adjusted through the controls they provide themselves.
+
+When several current Ava devices are available, the music console lists the adjustable players together. From the living room, the timing and sound of the living room, bedroom, and kitchen can each be calibrated.
+
+---
+
+## Lyric Controls (0.6.9)
+
+The music console includes lyric controls for fine-tuning when lyrics don't quite match the audio.
+
+| Control | Range | Description |
+|---------|-------|-------------|
+| **Offset** | -500 ms to +500 ms | Moves lyrics earlier or later. Changes appear immediately and are remembered. |
+| **Follow** | 5 levels | Controls how quickly lyrics return to the current line after scrubbing, skipping, or a brief network disturbance. |
+
+**Follow levels:** Steady → Calmer → Default → Closer → Tight
+
+- **Default** suits most listening
+- Move toward **Steady** for gentler transitions
+- Move toward **Tight** when lyrics should return to the current line more quickly
+
+With the three-line lyric view, tapping the lyrics also reveals a temporary fine-adjustment bar without leaving the player.
+
+---
+
+## Progress Reliability (0.6.8)
+
+Player progress and lyrics become fragile when every part of the system holds a different clock. 0.6.8 narrows the calibration model in two explicit places: do not reseat during a natural track transition, and do not repeat it while MA is already supplying a reliable clock.
+
+In daily use:
+- Resume no longer leaves progress and lyrics at the old position
+- A naturally advancing queue no longer cuts out the next song after about one second
+- Seeking, changing tracks, or moving playback between rooms brings the cover, title, lyrics, and time back onto the same line
+
+When MA is connected, Ava can use its synchronized lyrics and quietly prepare several tracks around the one currently playing, so lyrics are ready one step earlier when you skip or reopen the player.
+
+---
+
+## Clearer Speech During Audio (0.6.9)
+
+While Ava is playing music, a prompt, or a long spoken reply, software echo cancellation works to preserve the nearby person's voice. Several sounds playing together are handled as one playback mix, reducing speaker audio without making the person's words unnecessarily thin.
+
+The processing stays on the device. Most homes can keep the default **Adaptive + Standard** setting. Increase cancellation strength gradually only when recordings received by Home Assistant still contain clear playback from Ava.
+
+---
+
+## Stable Playback Group Identities (0.7.3)
+
+When two independent Sendspin groups are active in the same home — say, a kitchen group and a bedroom group — their commands used to leak across groups. A queue clear in the kitchen could wipe the bedroom's queue. A track change in one group could show on the other group's display.
+
+0.7.3 gives each Sendspin playback group a stable identity. Ava now recognizes which group it belongs to and rejects commands from foreign groups:
+
+| Scenario | Before 0.7.3 | 0.7.3+ |
+|----------|-------------|--------|
+| Two independent groups active | Commands from group A could affect group B | Foreign group commands rejected |
+| Group queue clearing | Could clear another group's queue | Only the owning group's queue is cleared |
+| Now-playing display | Could show another group's track | Isolated per group |
+
+This works automatically — no configuration needed. Ava tracks group membership as the server assigns it and blocks any command that does not belong to the current group.
+
+### Sendspin Stability (0.7.2+)
+
+Earlier stability work that 0.7.3 builds on:
+
+- **Dead stream recovery:** Confirms audio has genuinely stopped before skipping an unplayable item
+- **Skip storm prevention:** Brief silence no longer starts a rapid skip sequence
+- **Stale progress protection:** Stale progress can no longer pull the display behind audio already heard
+
+### Peer Playback State Convergence
+
+When Music Assistant or Sendspin state is briefly incomplete, Ava devices share playback state with each other over the local network so a group of devices stays on the same track, position, and pause state:
+
+- Play, pause, resume, and seek changes carry an explicit new state across the local network
+- A device that joined late or missed one update can converge from later packets
+- In groups with several Ava devices, one stable peer becomes the progress reference so devices do not correct one another in a loop
+- Leaving a group or clearing its queue removes stale track identity, artwork, and progress together
+
+This does not replace Music Assistant or Sendspin. It completes the final Ava-to-Ava leg when upstream state is briefly incomplete.
+
+---
+
 ## Home Assistant Integration
 
 Sendspin integrates through Music Assistant. Once enabled, Ava appears as a player in Music Assistant and can be controlled from there.
@@ -332,10 +470,10 @@ http://your-ha-ip:8123/music-assistant
 
 ### Volume not syncing?
 
-1. Enable **Sync device volume** in settings
-2. Check if Volume Control is set to Device Volume
-3. Try switching to Software Volume
-4. Ensure all devices have Sendspin enabled
+1. Check the **Volume Follow Rule** setting (Independent / Follow device / Follow HA)
+2. Only one follow direction can be active at a time
+3. Ensure all devices have Sendspin enabled
+4. See [Music Playback → Volume Follow Rules](Music-Playback#volume-follow-rules-062) for the full table
 
 ### Music stops when I trigger a voice command?
 

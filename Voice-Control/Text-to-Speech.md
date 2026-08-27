@@ -2,11 +2,7 @@
 
 Ava supports two TTS playback modes for voice assistant replies: **Standard TTS** (URL-based) and **Streaming TTS** (PCM-based). The mode is selected in Settings → Voice → Voice Replies.
 
-> **0.5.9–0.6.1** steadily hardened streaming TTS across different Home Assistant and TTS combinations, so silent or broken replies are far less common.
-
----
-
-## Standard TTS
+> **0.5.9–0.6.1** steadily hardened streaming TTS across different Home Assistant and TTS combinations, so silent or broken replies are far less common. **0.6.3** comprehensively rebuilt TTS playback across both classic and streaming modes. **0.7.3** added TTS volume as a HA-controllable number entity and preserve-original-URL for HTTPS setups.
 
 ---
 
@@ -63,6 +59,23 @@ Streaming TTS is great for low-latency replies, but not every Home Assistant TTS
 
 In other words: if streaming works, you get the faster PCM reply. If the server advertises a stream but cannot deliver audio, you still get the URL reply — not silence.
 
+### TTS Playback Rebuild (0.6.3)
+
+TTS playback has been comprehensively rebuilt across both classic and streaming modes:
+
+- Long responses are no longer terminated by a fixed 20-second timeout. Ava now follows actual playback progress, uses duration information when available, and distinguishes active playback, rebuffering, network failure, and a genuinely stalled stream.
+- If streaming PCM provides no usable audio, stops unexpectedly, or misses an upstream completion event, Ava can recover through URL playback without playing both sources.
+- A stale playback callback could previously terminate the next voice session immediately after a progressive TTS response. Playback state is now fully detached between sessions, fixing intermittent first-wake and follow-up wake failures.
+- Failed starts, prolonged buffering, audio-focus loss, and missing stream-end events are handled independently, allowing voice sessions to finish cleanly and media playback to resume normally.
+
+### Use Original TTS URL (0.6.3)
+
+Home Assistant installations serving TTS directly over HTTPS can now enable **Use original TTS URL**. Ava plays the address returned by Home Assistant instead of rewriting it to LAN HTTP, preventing the silent address timeout reported in [#152](https://github.com/knoop7/Ava/issues/152).
+
+This option is disabled by default, leaving existing LAN configurations unchanged.
+
+Path: **Ava Settings → Voice Replies → Maintenance → Use original TTS URL**
+
 **Feature flag negotiation:** When streaming TTS is enabled in settings, Ava sets the `SPEAKER` feature flag in the `VoiceAssistantConfigurationRequest`. HA uses this to decide whether to send PCM streams.
 
 ---
@@ -97,27 +110,19 @@ Ava supports HA's `VoiceAssistantAnnounceRequest` for proactive announcements (e
 
 ---
 
-## Whisper Response
+## Voice volume
 
-Ava can temporarily lower the playback volume for wake sounds and TTS replies, useful for bedside or quiet environments.
+Settings → Voice → Voice replies.
 
-**Settings:**
+Wake sounds and spoken replies use a TTS volume separate from music. While speaking, Ava sets media volume to the TTS level, then restores it. Changing TTS volume during a reply takes effect immediately.
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| Voice playback volume | Enable whisper mode | Off |
-| Adaptive | Lower volume only when speech/ambient is quiet | On |
-| Quiet volume | Volume level for whisper mode (15%–100%) | 30% |
+| Media volume | Current device media volume (reference) | — |
+| TTS volume | Level written to media volume during those replies (15%–100%) | 30% |
+| Show in Home Assistant | Show a live TTS volume number entity under Configuration in Home Assistant for automations | Off |
 
-**Adaptive mode:**
-
-- **Wake sound:** Measures ambient mic level before wake detection. If below threshold (0.04 RMS), lowers wake sound volume.
-- **TTS reply:** Measures user's speech peak during the session. If below threshold, lowers TTS playback volume.
-- After TTS finishes, the original system volume is restored.
-
-**Fixed mode:** Always uses the configured quiet volume for wake sound and TTS, regardless of ambient/speech level.
-
-> Above 30% quiet volume, the toast warns that whisper mode won't effectively avoid disturbing others.
+Volume-key changes during a reply are applied after speech ends. This does not change Volume Follow on the media-player settings page.
 
 ---
 
@@ -161,8 +166,8 @@ Ava displays localized toast messages for voice pipeline errors. Error messages 
 - TTS playback uses `USAGE_MEDIA` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`
 - When TTS starts, Ava requests audio focus, which may duck other media players
 - On TTS completion, audio focus is released, allowing other media to resume
-- The TTS player volume follows the system media volume
-- Whisper mode can temporarily override the volume during TTS playback
+- Non-root Android cannot give TTS a separate volume path, so Ava temporarily writes system media volume (`STREAM_MUSIC`) to the TTS level during a reply, then restores the remembered system volume when speech ends
+- Changing TTS volume (settings or HA entity) during a reply takes effect immediately; the system volume bar shows the live device level, including that temporary write
 
 ---
 
@@ -174,9 +179,10 @@ All TTS-related settings are in Settings → Voice → Voice Replies.
 |---------|-------------|---------|
 | TTS mode | Standard or Streaming | Standard |
 | Floating subtitle overlay | Show subtitles in floating window during conversations | Off |
-| Voice playback volume (Whisper) | Lower volume for quiet speech | Off |
-| Adaptive whisper | Only whisper when speech is quiet | On |
-| Quiet volume | Volume for whisper mode | 30% |
+| System volume | Live device media volume; adjustable for comparison; remember-and-restore around TTS | — |
+| TTS volume | Level used while speaking; temporarily written to system media volume | 30% |
+| Show in Home Assistant | Show a live TTS volume number entity under Configuration in Home Assistant for automations | Off |
+| Usage guide | Explains Android limits, comparison, restore, and HA automation examples | — |
 
 ---
 
@@ -214,4 +220,36 @@ debug: false          # Debug mode
 
 ---
 
-*Back to [Voice Control](Voice-Control)*
+## Preserve Original TTS URL (0.7.3)
+
+By default, Ava rewrites TTS URLs to use the LAN address for faster local playback. In HTTPS setups or reverse-proxy configurations, this rewriting can break playback — the rewritten URL may not be reachable or may fail certificate validation.
+
+**Preserve original TTS URL** disables the rewriting. Ava plays from the URL exactly as Home Assistant returns it.
+
+Path: **Settings → Voice Config → Voice Replies → Use original TTS URL**
+
+---
+
+## TTS Volume as HA Entity (0.7.3)
+
+Ava's TTS volume can be exposed as a **number entity** in Home Assistant, allowing automations to adjust how loud Ava speaks without touching the device.
+
+| Setting | Description |
+|----------|-------------|
+| Show in Home Assistant | Expose TTS volume as a `number.*` entity |
+| TTS volume | Level used while speaking; temporarily written to system media volume during TTS, then restored |
+
+**Automation example:**
+
+```yaml
+# Speak louder at night
+service: number.set_value
+target:
+  entity_id: number.your_device_name_tts_volume
+data:
+  value: 60
+```
+
+---
+
+*Back to [Voice Control](../Voice-Control)*

@@ -38,6 +38,14 @@ This is especially critical for Facebook Portal, tablets, and wall-mounted panel
 | Light Switch Overlay | Beautiful reminder when controlling lights by voice | Interaction -> Interface |
 | Quick Entity Panel | Stream Deck style entity control panel | Interaction -> Interface |
 
+### Voice Orb Reply Captions (0.6.7)
+
+After Ava wakes, recognition and response text now appears like a restrained caption below the voice orb. It finds a suitable position in portrait and landscape, stays within three lines, and changes more gently. There is no large panel covering the dashboard, and the text no longer competes with the sound animation along the bottom.
+
+### Voice Orb Expressions (0.6.9)
+
+The voice orb can show happy eyes for good news and different expressions for an apology or an important warning. During a long answer, the expression can change as the captions move to the next page. The eyes change during a blink while the orb color stays steady. The text is evaluated directly on the device.
+
 ---
 
 ## Dream Clock
@@ -192,6 +200,53 @@ A Stream Deck style entity quick control panel. See [Quick Entity](Quick-Entity)
 
 ---
 
+## Floating App Window (0.7.3)
+
+A wall-mounted tablet is a Home Assistant dashboard, but it is also an Android device. Checking a delivery, replying to a message, opening a calculator, watching a camera, scanning a QR code — these should not bury the dashboard underneath.
+
+0.7.3 lets selected apps open in a **draggable, resizable floating window** instead of fullscreen. The dashboard keeps refreshing underneath, the window floats on top, and neither gets in the other's way.
+
+### How It Works
+
+This is **not** Android's native freeform multi-window. Native freeform is gated by system version, vendor customization, and desktop-mode toggles — most tablets simply do not support it or ship with a broken implementation. Imagine a user named Alex who tried every "freeform window" app on the Play Store: none worked on his white-label wall tablet. Ava Pro solves this differently.
+
+On Android 10+, Ava creates an independent virtual display, mirrors the target app's video with hardware-decoded H.264 straight onto a floating TextureView, and forwards touch events back verbatim over a control channel. To the target app it is just a normal screen; to the user it is a real window floating over the dashboard.
+
+On Android 7–9, where virtual displays are unavailable, Ava falls back to the system's native freeform windowing mode — the same proven technique used by open-source Taskbar-style launchers, ported to reuse Ava's Shizuku/root shell.
+
+### Usage
+
+- Drag the title bar to move the window
+- Drag the bottom-right corner to resize
+- Window position and size are remembered for next time
+- One window at a time — globally unique, never stacks
+
+### Scenarios
+
+| Scenario | What happens |
+|----------|-------------|
+| Doorbell rings | A camera window floats up over the dashboard — see who it is without switching away |
+| Cooking | A recipe app floats beside the temperature card |
+| Homework | A calculator floats while the dashboard's light controls stay untouched |
+| QR code | Scan, check a tracking number, reply to a message — all without leaving the desktop |
+
+### Requirements
+
+| Requirement | Detail |
+|-------------|--------|
+| Permission | Shizuku (ADB mode) or Root |
+| Android version | 7.0+ (best on 12L+) |
+| Fallback | When requirements are not met, apps open fullscreen automatically — never blocks |
+
+### Setup
+
+1. In the **Minimal Launcher** app picker, tag an app with the window icon
+2. The next time that app is launched, it opens in a floating window
+
+Path: **Ava Settings → Service features → Minimal Launcher → App picker**
+
+---
+
 ## FAQ
 
 ### Floating windows not showing?
@@ -210,6 +265,13 @@ A Stream Deck style entity quick control panel. See [Quick Entity](Quick-Entity)
 ### Dream Clock / Simple Clock overlap?
 
 Only one clock should be enabled at a time. Disable one if both are showing.
+
+### Floating app window not working?
+
+1. Confirm Shizuku is running (ADB mode) or root is granted
+2. Confirm Android 7.0 or newer
+3. On Android 7–9, a one-time reboot may be needed after first enable
+4. If the virtual display can't come up (some SELinux-enforcing devices), Ava falls back to freeform or fullscreen automatically
 
 ---
 

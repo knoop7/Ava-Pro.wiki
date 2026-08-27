@@ -16,6 +16,7 @@ Source: [github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods)
 - [DLNA Renderer](#dlna-renderer) — turn Ava into a LAN DLNA speaker
 - [AirPlay Receiver](#airplay-receiver) — AirPlay audio/video target with DACP, PIP, and download (0.6.1)
 - [Camera Stream](#camera-stream) — forward the device camera to an NVR as MJPEG/RTSP (0.6.1)
+- [Camera Vision](#camera-vision-073) — face/gesture/QR sensing hub with screensaver person wake (0.7.3)
 - [Biometric Auth](#biometric-auth) — fingerprint/biometric verification from Home Assistant (0.6.2)
 - [Screen Color Filter](#screen-color-filter) — global screen tint from Home Assistant
 - [Flashlight](#flashlight) — control the camera flash from Home Assistant
@@ -670,6 +671,35 @@ You want a smart display or tablet to double as a security camera. The Camera St
 
 ---
 
+### Camera Vision (0.7.3)
+
+**Version:** 1.0.0 | **Author:** Ava
+
+Turns the device camera into a Home Assistant sensing hub — one camera, three on-device recognition modes running simultaneously, all local.
+
+**What It Does:**
+
+The camera becomes a live camera entity in Home Assistant with selectable front/back lens, frame rate, resolution, and JPEG quality. On top of the live feed, three on-device recognition modes run simultaneously — all on by default, each independently toggleable:
+
+| Mode | What it detects | HA sensors exposed |
+|------|----------------|-------------------|
+| **Face detection** | Faces up to 5 m, XNNPACK-accelerated | `person detected`, `face count` |
+| **Gesture recognition** | Open palm and finger count via 21-point hand landmark | `open palm`, `gesture` |
+| **QR scanning** | ZXing decode, auto-parses HA tag URLs | `last QR`, `HA tag ID`, `scan count` |
+
+**Screensaver Person Wake:** The most practical piece. Face detection hooks into Ava's screensaver — you walk up, the screensaver dismisses; you stay, it does not come back; you walk away, the idle countdown resumes. Far more reliable than Ava's built-in brightness-difference probe. Detection runs on a separate thread from capture, so the live preview stays smooth.
+
+**Use Case:**
+Imagine a user named Sam who has a wall tablet by the front door. With Camera Vision, the tablet becomes a doorbell camera, a presence sensor, and a QR tag scanner — all at once, all local. When Sam walks up, the screensaver fades. When a visitor shows a QR tag, HA logs the tag ID. When no one is around, the tablet sleeps.
+
+**Mutually exclusive with Camera Stream:** When Camera Vision is enabled, it owns the camera. Ava's built-in remote camera steps aside so the two pipelines never fight over Camera2.
+
+**Requirements:** Android 5.0+, camera permission. Only one Mod or feature can own the camera at a time.
+
+> See also [Camera](Camera) for Ava's built-in camera features and [Screensaver](Screensaver) for screensaver behavior.
+
+---
+
 ### Biometric Auth
 
 **Version:** 1.0.5 | **Author:** Ava
@@ -833,7 +863,7 @@ All entities are off by default. Enable **Show Diagnostic Entities** in mod sett
 
 ### Facebook Portal
 
-**Version:** 1.2.0 | **Author:** Ava
+**Version:** 1.3.0 | **Author:** Ava
 
 Exposes Facebook Portal hardware sensors and controls to Home Assistant through Ava. Sensor logic adapted from the [portal-ha-bridge](https://github.com/RoadRunner-1024/portal-ha-bridge) project, without requiring MQTT.
 
@@ -847,6 +877,7 @@ Exposes Facebook Portal hardware sensors and controls to Home Assistant through 
 - Synthesized doorbell and alert tones on media stream
 - Read-only physical media-volume diagnostic sensor for Home Assistant automations
 - Screen timeout with presence-aware wake
+- System bar control: leave bars visible, hide top status bar, or hide both top and bottom bars from Home Assistant (0.6.7 / portal-support 1.3.0)
 
 **Use Case:**
 You have a Facebook Portal device sitting unused after Meta discontinued the line. With Ava + this mod, it becomes a Home Assistant sensor hub: presence detection, ambient light, temperature, sound level, and tap/tilt gestures — all exposed to HA. The doorbell and alert tones can be triggered from HA automations.

@@ -6,7 +6,7 @@ The built-in browser lets you display web pages inside Ava, such as Home Assista
 
 > **0.6.2** added a configurable edge sidebar with Web Console, HTTP Page Boost for plain-HTTP pages, and Gecko engine install/crash fixes.
 
-> **0.6.4** adds **Dual Pages**: two live, independently focused System WebViews on one screen with an adjustable split.
+> **0.6.4** adds **Dual Pages**: two live, independently focused System WebViews on one screen with an adjustable split. **0.6.5** made the Web screensaver a truly resident page, added HA Kiosk sidebar toggle, and improved Dual Pages empty-space handling. **0.6.6** expanded WebView Health Steward with entity filtering and dormant quieting. **0.6.7** added incremental rest steps, dual-page cold-start settling, and ERR_UNSAFE_PORT fix. **0.6.8** separated WebView Health Steward into three independent controls, added dashboard outage recovery, and introduced entity filtering with passthrough card types. **0.7.3** added graded WebView performance scheduling with three HA-selectable tiers (High / Adaptive / Power saver), preserved `?kiosk`, `hide_header`, and `hide_sidebar` query parameters merging with Ava's built-in kiosk mode, and fixed HLS playback startup crash.
 
 ---
 
@@ -425,6 +425,16 @@ data:
 
 ## Advanced Features
 
+### File Upload and Download (both engines)
+
+The overlay browser lives in a service, not an Activity — so Android's normal file picker flow does not work out of the box. Ava bridges this with a transparent trampoline activity:
+
+- **`<input type="file">`** works on both System WebView and GeckoView — tap a file input, the system file picker opens, and the picked file is handed back to the page
+- **`<a download>`** and programmatic downloads are intercepted — including `data:` and `blob:` URLs that Android's DownloadListener silently drops (e.g. WebRTC camera snapshot saves)
+- On GeckoView (which has no JavascriptInterface), large payloads route through a navigation hook instead
+
+This means HA dashboards with file upload cards, camera snapshot download buttons, and other file-handling web components work the same as in a normal browser.
+
 ### Tampermonkey (Userscripts)
 
 Ava includes a lightweight userscript manager based on the [Android-WebMonkey](https://github.com/warren-bank/Android-WebMonkey) project.
@@ -466,6 +476,8 @@ The 0.6.2 release also fixes the sidebar handle disappearing after a strong swip
 ### Web Console (0.6.2)
 
 The **Web Console** runs JavaScript directly on the current page and displays its console output. It is reachable from the browser sidebar when **Show Web Console in sidebar** is enabled.
+
+> **0.6.6:** The Website Console now takes effect immediately on first enable, without needing to force-stop and reopen Ava.
 
 Use it for quick page inspection, one-off automation, or debugging a dashboard without leaving the device.
 
@@ -581,6 +593,135 @@ Ava's browser will load the dashboard through the proxy, getting the full real f
 - Old Android 5-7 devices with limited CPU and RAM
 - Kiosks displaying a single dashboard with few entities
 - Instances with 1000+ entities where dashboard load time exceeds 10 seconds
+
+---
+
+## WebView Health Steward (0.6.5–0.6.8)
+
+WebView Health Steward helps long-running dashboards stay responsive on kiosk devices. It is no longer one master switch — 0.6.8 separates its main behavior into three independent choices.
+
+### Three Independent Controls (0.6.8)
+
+| Control | What it does | Default |
+|---------|-------------|--------|
+| **Entity-stream scheduling** | Organizes bursts of state changes before handing them to the page. Competes less with a finger while the dashboard is scrolling. Lite batching under pressure/dormancy. | Off |
+| **Chunked card rendering** | Leaves off-screen cards out of layout and paint until they approach the viewport, while their data continues to update. Uses `content-visibility`. | Off |
+| **Dormant quieting** | Pauses animation and media work behind a hidden browser or screensaver, then resumes it when the dashboard returns. | Off |
+
+Each control can be enabled or disabled independently. Ava does not repeatedly kill or reload the dashboard just to save memory. It first removes work that cannot currently be seen or heard, preserving page state and a continuous return.
+
+The steward runtime still installs with the master switch, but first paint is left alone until a sub-switch is actually on: the entity-stream scroll gate starts disabled (Lovelace layout scroll no longer queues state updates), and Lovelace views are not given CSS `contain`. Chunked-card CSS still injects in a disabled state so existing users who turn that control on keep a safe `content-visibility` + intrinsic-size pair.
+
+Chunked card rendering now arms only under real memory pressure. A healthy split view no longer arms it for the unfocused tile: in a floating overlay the visibility check for that tile can resolve as empty, which parks every card at its estimated height and reads as a frozen pane.
+
+Entity-stream scheduling holds state updates while the dashboard is scrolling, but that hold is now bounded. A page that emits scroll events continuously (virtualized lists, logbook, map cards) can no longer keep the gate shut indefinitely, and a batch that has been waiting too long is delivered even mid-scroll.
+
+Path: **Ava Settings -> Browser -> WebView Health Steward (Beta)**
+
+### Entity Filtering Technology (0.6.8)
+
+Low-memory devices can additionally enable **Entity Filtering Technology**. It retains only the state subscriptions the page appears to need, reducing irrelevant state traffic.
+
+For complex custom cards that may not reveal every entity they use, paste the card editor's opening `type: custom:...` line into **Passthrough card types**. Users maintain a short list of card types instead of dozens or hundreds of individual entity IDs as a dashboard changes.
+
+```
+type: custom:...
+```
+
+If a card behaves incorrectly with entity filtering enabled, simply disable the feature, or add the card's type to the passthrough list.
+
+### Dashboard Outage Recovery (0.6.8)
+
+An Ava dashboard is often unattended. If the router restarts overnight and Android leaves an error page behind, that page may still be there in the morning.
+
+0.6.8 adds one deliberately narrow recovery rule: **only after a remote dashboard has already failed because of the network** will Ava wait for a validated connection and retry it once.
+
+- A healthy page is never refreshed
+- Local and intentionally offline content is left alone
+- Certificate or website errors are not mistaken for an outage
+- System WebView and Gecko follow the same rule
+
+### Background Memory & Frame Rate (0.6.5–0.6.6)
+
+Additional options for the floating browser (System WebView only; Gecko unchanged):
+
+| Option | What it does |
+|--------|-------------|
+| **Background Memory Saving** | Purge page cache more aggressively when the browser is hidden/covered or under memory pressure |
+| **Reduce Refresh Load** | Cut spare refresh/compositor work on the floating browser (offscreen pre-raster off; best-effort engine features when available) |
+
+### Incremental Rest (0.6.7)
+
+Health Steward now eases the workload in steps rather than all-or-nothing:
+
+- **Entity stream scheduling** groups bursts of state changes before updating the screen
+- If a screensaver only covers the page briefly, the dashboard waits where it is; after a long absence or genuine device pressure, animations, video, and other expensive work can rest too
+- Revealing the page no longer means reconnecting everything from the beginning each time
+- Cards outside the visible part of the screen can wait to be drawn until you scroll to them, while their entity data continues to update
+- A complicated custom card no longer makes the whole page abandon optimization simply because every entity cannot be identified
+
+In **dual-page mode**, one dashboard is allowed to settle before the other begins loading, preventing two heavy pages from fighting during a cold start. The side being used stays responsive while the other takes a lighter pace. Even identical left and right addresses keep the two-pane layout the user selected.
+
+The occasional `ERR_UNSAFE_PORT` on the right pane after repeated refreshes is also fixed. Internal light and dark changes are no longer mistaken for websites, and clearing cache, cookies, or history from the sidebar now refreshes both active panes together.
+
+### Web Screensaver as a Resident Page (0.6.5)
+
+Web screensavers now make sense as long-running idle pages on a wall display. Leaving the screensaver lets the page rest quietly; returning restores the same content and catches up Home Assistant states received while it was hidden. Normal wake and idle cycles no longer mean repeatedly cold-loading the page.
+
+Ava continues watching the screensaver while it is visible. It can recover from failed loads, temporary network loss, and an exited page. The page is fully released only when the screensaver is disabled, Ava exits, or its service ends.
+
+### HA Kiosk Sidebar Toggle (0.6.5)
+
+Home Assistant can now switch directly between **Kiosk Collapse** and **Kiosk Expand** from Ava's sidebar. The change is immediate: it does not reload the page, step backward through history, or break pull-to-refresh.
+
+Dual Pages also use empty space intelligently: clearing one address lets the remaining page fill the display; clearing both closes the browser instead of leaving an empty split.
+
+Path: **Ava Settings -> Browser -> Browser Sidebar -> HA Kiosk Mode**
+
+---
+
+## Graded WebView Performance Scheduling (0.7.3)
+
+WebView Health Steward (0.6.5–0.6.8) focused on keeping dashboards alive. 0.7.3 takes the next step: **graded performance scheduling** with three overall performance tiers, each layer independently tunable.
+
+### Performance Tiers
+
+The same tablet is a video intercom by day, a bedside card overnight, and a full dashboard on weekends. 0.7.3 lets the browser pick one overall pace, then fine-tune layer by layer.
+
+| Tier | Behavior | Best For |
+|------|----------|----------|
+| **High performance** | Cameras and live pages update continuously, every frame delivered | Video intercom, live monitoring |
+| **Adaptive** (default) | Full speed while you are looking, easing off once you walk away | Everyday HA dashboards |
+| **Power saver** | Enters rest sooner, pauses drawing until a touch restores it | Bedside cards, door screens, text-only status |
+
+All three tiers can be switched directly from Home Assistant — `browser_power_mode` is a **select entity**. Pick and it takes effect immediately, no Ava restart. One `select_option` in an automation swaps the gear on a schedule.
+
+```yaml
+# Auto-switch to power saver at night
+service: select.select_option
+target:
+  entity_id: select.your_device_name_browser_power_mode
+data:
+  option: Power saver
+```
+
+Path: **Settings → Display & Browser → Browser Settings → Browser performance policy**
+
+### Layered Scheduling
+
+Within each tier, the scheduler is aware of what the device is doing as a whole, not just what the browser is doing:
+
+| State | Scheduling Behavior |
+|-------|---------------------|
+| Dashboard visible, user interacting | Full performance — no throttling, all cards render normally |
+| Dashboard visible, idle | Light scheduling — entity updates batched, off-screen cards deferred |
+| Dashboard hidden behind another app | Dormant quieting — animations and media paused |
+| Screensaver active | Deep idle — entity stream paused, only essential state tracked |
+| Voice session active | Voice gets priority — browser work deferred until the session ends |
+
+A voice command, an incoming call, or a timer alarm can temporarily deprioritize the browser so the voice path gets the CPU it needs — then the browser resumes smoothly when the voice session ends.
+
+**Entity interest tracking:** When Live State (see [HA Direct Connection](HA-Direct-Connection)) is enabled, the browser tells the state subscription which entities are currently visible on the displayed page. Navigating to a different dashboard page updates the interest set — only entities on the current page are streamed, reducing WebSocket traffic and rendering work for off-screen cards.
 
 ---
 

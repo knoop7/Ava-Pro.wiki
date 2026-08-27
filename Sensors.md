@@ -26,6 +26,7 @@ Most Android apps that expose sensor data to Home Assistant rely on third-party 
 | Environment Sensors | Light, magnetic field |
 | Battery Monitor | Battery level, voltage, charging status |
 | Proximity Sensor | Object proximity detection with screen wake |
+| Screen Gestures | Drawn shape / digit / spatial gesture recognition |
 | Diagnostic Sensors | WiFi, IP, storage, memory, uptime, microphone volume |
 
 ---
@@ -251,6 +252,91 @@ automation:
 
 ---
 
+## Screen Gestures
+
+Go to **Settings** -> **Device Controls** -> **Gesture Detection**
+
+Ava recognizes gestures drawn on the screen and reports them to Home Assistant as a diagnostic sensor. After a gesture is recognized, the sensor holds the gesture name for 2 seconds, then returns to `idle`.
+
+| Sensor | Description | HA Entity |
+|--------|-------------|-----------|
+| Screen Gesture | Last recognized gesture | `sensor.your_device_name_screen_gesture` |
+
+### Three Gesture Categories
+
+| Category | Gestures | Description |
+|----------|----------|-------------|
+| **Fingers and Corners** | Five-finger tap, pinch in/out, four corner taps, four corner swipes, four edge swipes | Spatial gestures — straight swipes are not treated as drawn shapes |
+| **Digits** | 0–9 | Drawn digits. Digit 1 is a straight stroke; if up/down swipe is on, that swipe wins |
+| **Geometry** | Triangle, rectangle, check mark, X, heart, wave | Drawn shapes — curved strokes are not treated as swipes |
+
+### How Recognition Works
+
+Ava uses shape-matching algorithms adapted for touch input. Spatial gestures (swipes, pinches, corner taps) are recognized by direction and finger count. Drawn digits and shapes use a cloud-point matching approach that is rotation-invariant for shapes and ordered for digits — so a triangle drawn from any corner still matches, and a "3" drawn top-to-bottom or bottom-to-top still matches.
+
+Each enabled gesture category can be toggled independently. A 2-second cooldown prevents rapid repeated triggers.
+
+### Settings
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| Gesture Detection | Enable screen gesture sensor | Off |
+| Fingers and Corners | Spatial gestures (swipe, pinch, corner) | On |
+| Digits | Drawn digits 0–9 | On |
+| Geometry | Drawn shapes (triangle, rectangle, check, X, heart, wave) | On |
+| Choose gestures | Select which specific gestures to report | All |
+
+### Automation Examples
+
+**Scenario — Draw a triangle to toggle scene:**
+
+```yaml
+automation:
+  - alias: "Triangle Gesture - Movie Scene"
+    trigger:
+      - platform: state
+        entity_id: sensor.ava_screen_gesture
+        to: "triangle"
+    action:
+      - service: scene.turn_on
+        target:
+          entity_id: scene.movie_night
+```
+
+**Scenario — Draw a digit for room selection:**
+
+```yaml
+automation:
+  - alias: "Digit Gesture - Room Select"
+    trigger:
+      - platform: state
+        entity_id: sensor.ava_screen_gesture
+        to: "digit_1"
+    action:
+      - service: light.turn_on
+        target:
+          entity_id: light.living_room
+```
+
+**Scenario — Five-finger tap to dismiss screensaver:**
+
+```yaml
+automation:
+  - alias: "Five Finger Dismiss Screensaver"
+    trigger:
+      - platform: state
+        entity_id: sensor.ava_screen_gesture
+        to: "five_finger"
+    action:
+      - service: switch.turn_off
+        target:
+          entity_id: switch.ava_screensaver
+```
+
+> **Tip:** Gestures work on top of the HA dashboard — draw on the screen without switching away. Straight swipes are treated as spatial gestures, not drawn shapes, so you can still scroll the dashboard normally.
+
+---
+
 ## Diagnostic Sensors
 
 Go to **Settings** -> **Device Controls** -> **Diagnostic Sensors**
@@ -259,9 +345,16 @@ Go to **Settings** -> **Device Controls** -> **Diagnostic Sensors**
 |--------|-------------|-----------|
 | WiFi Signal | WiFi signal strength | `sensor.your_device_name_wifi_signal` |
 | Device IP | Network address | `sensor.your_device_name_device_ip` |
+| Network Type | Current network type (wifi / cellular / ethernet / bluetooth / vpn / none) | `sensor.your_device_name_network_type` |
 | Storage | Remaining storage capacity | `sensor.your_device_name_storage_free` |
 | Memory | Used memory | `sensor.your_device_name_memory_usage` |
 | Uptime | Device running time | `sensor.your_device_name_device_uptime` |
+| Battery Level | Battery percentage | `sensor.your_device_name_battery_level` |
+| Battery Voltage | Battery voltage | `sensor.your_device_name_battery_voltage` |
+| Charging Status | Charging or discharging | `sensor.your_device_name_charging_status` |
+| Music Active | Whether music is currently playing | `binary_sensor.your_device_name_music_active` |
+| Bluetooth State | Whether Bluetooth is enabled | `binary_sensor.your_device_name_bluetooth_state` |
+| Last Used App | Package name of the most recently foregrounded app (requires Usage Access) | `sensor.your_device_name_last_used_app` |
 | Microphone Volume | Microphone volume level (0-2.0) | `number.your_device_name_microphone_volume` |
 
 ### System Control Entities

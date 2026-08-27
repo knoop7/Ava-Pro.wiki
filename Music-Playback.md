@@ -2,7 +2,7 @@
 
 Ava can serve as a Home Assistant media player, playing music and voice announcements. It also supports Music Assistant integration via Sendspin for multi-room audio sync.
 
-> **0.5.9+** added a detailed music player with synced lyrics, reorganized media/volume settings, and a Mini player cover ring. **0.6.0** made the progress bar seekable and fixed lyric/progress edge cases. **0.6.2** introduced explicit Volume Follow Rules and unified media overlay pause behavior. **0.6.4** switches the primary lyrics source to LRCLIB, tightens duration/artist matching, and adds pause-recovery for the media overlay.
+> **0.5.9+** added a detailed music player with synced lyrics, reorganized media/volume settings, and a Mini player cover ring. **0.6.0** made the progress bar seekable and fixed lyric/progress edge cases. **0.6.2** introduced explicit Volume Follow Rules and unified media overlay pause behavior. **0.6.4** switches the primary lyrics source to LRCLIB, tightens duration/artist matching, and adds pause-recovery for the media overlay. **0.6.5** added Expanded Lyrics (full-screen lyrics wall), a five-band equalizer for HA and MA, and a more enduring browser during music. **0.6.6** added Lyrics Focus, Karaoke Lyrics (Beta), and a speech gate for wake word. **0.6.8** integrated the Music Assistant WebSocket API as a full music console with queue management, playback transfer, and per-device sync delay. **0.6.9** added per-device sync delay calibration, lyric offset/follow controls, expressions that follow the reply, and a redesigned update page. **0.7.3** added an adaptive loudness contour to the equalizer and stable playback group identities for Sendspin.
 
 ---
 
@@ -125,6 +125,144 @@ Fixes in 0.6.0: lyrics starting midway after a track change, jumping to the firs
 
 ---
 
+## Expanded Lyrics (0.6.5)
+
+The Detailed player is no longer only a place for cover art. It can become a proper lyrics wall. Tap the cover to enter **Expanded Lyrics**: the current line stays prominent, surrounding lines dissolve naturally, and portrait and landscape layouts rearrange the cover, title, artist, and lyrics around the most comfortable reading area.
+
+Swipe up or down to browse the lyrics; after a moment, the view returns to the line being sung. Tap any line to adjust lyric timing. With Music Assistant / Sendspin, double-tap a line to start playing from that point. Tap the cover again to return to the full player.
+
+When music is paused, the mini overlay moves out of the way and gives the screen back to what you were doing. Once playback truly resumes, it returns naturally with the current song.
+
+---
+
+## Lyrics Focus & Karaoke Lyrics (0.6.6)
+
+### Lyrics Focus
+
+Building on 0.6.5 Expanded Lyrics, the Detailed Metadata player adds **Lyrics Focus**: tap the cover to switch between the full player and full-screen lyrics (off by default to save resources). When expanded, lyrics follow the current line in the center; scroll to browse and double-tap a line to resume playback from there. Portrait and landscape remember whether you expanded until you tap the cover again.
+
+Path: **Ava Settings -> Interaction -> Media & Playback -> Detailed metadata**
+
+### Karaoke Lyrics (Beta)
+
+Optional Karaoke lyrics: the active line lights up left to right with the vocal, with softer line transitions and less reliance on zoom to keep time.
+
+QQ Music and LRCLIB search together with stricter matching: fewer wrong songs, less confusion between live and studio versions, and no forced lyrics when artist metadata is incomplete.
+
+**0.6.7** adds community AMLL word-synced lyrics. Ava searches AMLL, LRCLIB, and QQ Music together, then considers the title, artist, album, and duration before choosing. Results arrive sooner and are less likely to confuse a studio track with a live version or another song with the same name.
+
+Path: **Ava Settings -> Interaction -> Media & Playback -> Karaoke lyrics (Beta)**
+
+### Lyrics Understand Instrumental Breaks (0.6.7)
+
+When a song reaches an instrumental passage, the previous line should not hang around until the singer returns. Ava now turns timed gaps in the middle of a song into a gently filling ♪ display. Longer breaks receive a few more marks; when the song is ending, the lyrics simply settle without adding stray notes.
+
+Long English lines, rap verses, and narrow screens now move more smoothly instead of stopping and jumping. In portrait, title and artist have separate lines so long metadata no longer becomes a crowded block.
+
+### Pause Now, Return to the Same Song (0.6.7)
+
+After pausing, tucking away the player, or briefly losing a music source, reopening the player could show an old title or forget the position and duration. Ava now remembers the cover, song, and position that were actually playing. Resume brings back the familiar view; only a real track change clears it.
+
+Seeking, jumping backward, or changing tracks in Music Assistant also moves the player and lyrics to the right place. While the Detailed Metadata player is open for lyrics, the screensaver stays out of the way.
+
+---
+
+## Five-Band Equalizer (0.6.5)
+
+Ava Pro includes a custom five-band equalizer for both Home Assistant music output and Music Assistant / Sendspin. Each source receives an independent equalizer.
+
+| Band | Frequency |
+|------|-----------|
+| 1 | 80 Hz |
+| 2 | 250 Hz |
+| 3 | 1 kHz |
+| 4 | 4 kHz |
+| 5 | 10 kHz |
+
+Each band is adjustable from -10 dB to +10 dB. Each music source remembers its own curve and changes take effect immediately. The equalizers are disabled by default and do not alter TTS, wake sounds, or calls. Use matching curves across a synchronized group for a consistent multi-room sound.
+
+### Adaptive EQ Contour (0.7.3)
+
+The equalizer now includes an optional adaptive loudness contour that automatically adjusts bass and treble response based on how loud the room is. At low volumes, the human ear loses sensitivity to bass and treble — the adaptive contour compensates so music sounds balanced at any listening level.
+
+- Bass lift increases as volume drops, restoring warmth at quiet levels
+- Treble lift follows the same curve, keeping detail audible at low volume
+- At normal-to-loud volumes, the contour flattens out — no coloration when you don't need it
+- The contour adapts smoothly with separate rise and fall speeds, so volume changes don't produce audible EQ jumps
+- Quantized in fine steps to avoid zipper noise
+
+The adaptive contour is independent from the manual band gains. Both can be used together — the manual curve shapes your preferred sound, and the adaptive contour refines it for the current volume.
+
+Path: **Ava Settings -> Interaction -> Media & Playback -> Home Assistant / Music Assistant -> Audio equalizer -> Adaptive contour**
+
+---
+
+## Music Assistant Console (0.6.8)
+
+0.6.8 formally integrates the Music Assistant WebSocket API. After sign-in, a touch-friendly music rail opens beside the detailed player. See [Sendspin → Music Assistant Console](Sendspin#music-assistant-console-068) for full details.
+
+**Highlights:**
+- Browse playlists, play the whole list or one song
+- See Up Next and rearrange the queue
+- Transfer playback to another room
+- Adjust room volume and sync delay per device
+- Sleep timer, repeat, shuffle, autoplay, favorites
+- Adapts to phone, portrait, landscape, and tablet layouts
+
+Path: **Ava Settings -> Interaction -> Media & Playback -> Music Assistant sign-in**
+
+---
+
+## Lyric Controls (0.6.9)
+
+The music console includes lyric controls for fine-tuning when lyrics don't quite match the audio.
+
+| Control | Range | Description |
+|---------|-------|-------------|
+| **Offset** | -500 ms to +500 ms | Moves lyrics earlier or later. Changes appear immediately and are remembered. |
+| **Follow** | 5 levels | Controls how quickly lyrics return to the current line after scrubbing, skipping, or a brief network disturbance. |
+
+**Follow levels:** Steady → Calmer → Default → Closer → Tight
+
+With the three-line lyric view, tapping the lyrics also reveals a temporary fine-adjustment bar without leaving the player.
+
+---
+
+## Expressions That Follow the Reply (0.6.9)
+
+The orb can show happy eyes for good news and different expressions for an apology or an important warning. During a long answer, the expression can change as the captions move to the next page. The eyes change during a blink while the orb color stays steady. The text is evaluated directly on the device.
+
+---
+
+## More Reliable Pause and Track Changes (0.6.9)
+
+- When music is paused, the progress bar holds at the audible position. After resuming, progress moves again when sound actually returns.
+- Scrubbing keeps lyrics and the progress bar closer to what is playing.
+- If a playlist briefly stalls while moving naturally to the next track, playback can recover. A pause requested by the user remains paused.
+- When the network slows and Music Assistant cannot return the queue in time, the current cover and progress remain visible.
+- After Sendspin reconnects, a later outage begins again with a short retry delay.
+
+---
+
+## Music Overlay Improvements (0.6.9)
+
+- When the player opens before a song arrives, it shows a waiting state. If no media arrives, the overlay closes itself.
+- At a track change, the cover and backdrop move naturally to the next song.
+- After the player collapses into the music orb, hidden lyrics and backdrop animation stop refreshing.
+- While scrubbing, reading lyrics, or using a player control, the surface remains present instead of hiding halfway through the action.
+
+### Lyrics Ready One Step Earlier (0.6.8)
+
+When MA is connected, Ava can use its synchronized lyrics and quietly prepare several tracks around the one currently playing. Reopening the player or skipping to another song finds the lyrics already waiting instead of loading them from scratch.
+
+### Floating Interface Reliability (0.6.3)
+
+The music mini button no longer fails to reappear after auto-hide when playback starts again. Floating subtitle reliability is also improved.
+- In portrait, the entire right edge no longer opens the music console over the lyrics. A touch can reveal the handle, and the visible handle can then be tapped to enter.
+- Long song and artist names adapt to the available room instead of sending both lines across the screen at once.
+
+---
+
 ## Better Lyrics Matching & Synchronization (0.6.4)
 
 **LRCLIB** is now Ava's primary lyrics source. A request that times out after 5 seconds, returns no useful result, or fails validation automatically falls back to QQ Music; the QQ Music path also performs one short retry when needed.
@@ -224,6 +362,16 @@ Path: **Ava Settings → Interaction → Media Player → Volume Follow Rule**
 
 The Home Assistant media player and Sendspin now share the same pause behavior.
 
+### Music Overlay Control from Home Assistant (0.6.3)
+
+Home Assistant can now display or hide Ava's expanded music overlay through a dedicated switch. The switch and the current expanded state remain synchronized in both directions.
+
+- Turning the entity on opens the expanded player
+- Turning it off collapses to the mini player when appropriate, or hides the overlay while preserving the current media session and metadata
+- Only the expanded player is reported as active — the mini floating button does not leave the Home Assistant switch incorrectly enabled
+
+Path: **Ava Settings → Interaction → Media Player → Show in Home Assistant**
+
 - About **10 seconds** after playback is paused, an expanded mini player collapses into its floating button; if playback remains paused, it is then hidden temporarily.
 - When the mini player is disabled, the full overlay hides after the same initial delay.
 - Repeated paused states no longer keep resetting the timer.
@@ -281,6 +429,12 @@ Ava supports [Music Assistant](https://music-assistant.io/) for multi-room audio
 | Media Overlay Style | Interaction -> Media Player | Minimal / Full metadata (synced lyrics) | Minimal |
 | Mini player control | Interaction -> Media Player | Collapse full player into cover ring | Off |
 | Volume Follow Rule | Interaction -> Media Player | Independent / Follow device / Follow HA | Independent |
+| Five-Band EQ (HA) | Interaction -> Media & Playback -> Home Assistant | Per-band -10 to +10 dB | Off |
+| Five-Band EQ (MA) | Interaction -> Media & Playback -> Music Assistant | Per-band -10 to +10 dB | Off |
+| Karaoke Lyrics (Beta) | Interaction -> Media & Playback | Word-by-word highlight | Off |
+| Music Assistant Sign-in | Interaction -> Media & Playback -> Music Assistant | Account / mTLS for MA console | Off |
+| Lyric Offset | Music console | -500 to +500 ms | 0 ms |
+| Lyric Follow | Music console | Steady → Tight (5 levels) | Default |
 | Floating Subtitle | Interaction | Show conversation text | Off |
 
 ---

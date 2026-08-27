@@ -2,7 +2,7 @@
 
 Turn one Ava device into a local management station for every other Ava terminal in the home. Discover peers on the local network, join Android devices through ADB, inspect status, control the screen, send keys and gestures, open a shell, read logs, manage Mods, browse files, and edit Ava configuration without walking to each panel.
 
-> Introduced in **0.6.1** ("Every Screen, One System") and hardened for long-running daily use in **0.6.2**.
+> Introduced in **0.6.1** ("Every Screen, One System") and hardened for long-running daily use in **0.6.2**. **0.6.7** reorganized the Interaction home screen around four activities: Media & Playback, Displays & Scenes, Intercom & Calls, and Entities & Shortcuts, with category names aligned across six languages. **0.7.3** added a self-contained ADB host binary and a scrcpy screen-mirror bridge with H.264-to-JPEG frame capture.
 
 ---
 
@@ -219,6 +219,42 @@ The 0.6.2 release gave Fleet another usability and long-running reliability pass
 - Release obfuscation no longer corrupts settings field data.
 - Shizuku and scrcpy control paths are preserved correctly in release builds.
 - Interrupted ADB screenshot reads no longer crash the entire Ava process.
+
+---
+
+## Self-Contained ADB Host (0.7.3)
+
+Fleet no longer depends on an external ADB installation on the managing device. Ava ships its own self-contained ADB host binary that runs inside the app's private storage.
+
+| Capability | Description |
+|------------|-------------|
+| Start server | Launch the ADB host without any external tools |
+| Pair | Wireless pairing with Android 11+ devices |
+| Connect | Connect to a device by IP:port |
+| Devices | List connected devices and their state |
+| Proxy mirror | Download routing adapts to device locale for faster fetches in restricted regions |
+
+The binary is fetched on demand from GitHub and verified by SHA-256 before execution. If the download fails or the hash doesn't match, Fleet falls back to any system-installed ADB.
+
+This means you can manage an entire fleet of wall panels from a single Ava device — no laptop, no desktop tools, no Shizuku required on the manager.
+
+---
+
+## Scrcpy Screen Mirror Bridge (0.7.3)
+
+Fleet can now mirror and capture the screen of any connected device using a built-in scrcpy bridge — no scrcpy installation needed on either device.
+
+| Capability | Description |
+|------------|-------------|
+| Live screen frame | Capture the current screen as a JPEG image via the Fleet API |
+| H.264 decoding | Decode the device's H.264 video stream natively on the manager |
+| Metadata parsing | Read device screen metadata (resolution, orientation) from the stream |
+| Frame rate control | Minimum interval between captured frames prevents flooding the manager |
+| Local socket | Connects to the device's scrcpy server through a local abstract socket — no network port exposure |
+
+The bridge produces JPEG snapshots suitable for the Fleet device wall — a grid of live thumbnails showing every connected device's current screen. This is ideal for at-a-glance monitoring of a multi-room installation from a single management console.
+
+**Future:** A zero-transcode WebSocket/WebCodecs path is planned for direct video streaming to the browser console, eliminating the JPEG intermediate step.
 
 ---
 

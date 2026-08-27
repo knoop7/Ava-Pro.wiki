@@ -83,6 +83,22 @@ Find it in HA: **Settings** -> **Devices & Services** -> **ESPHome** -> click yo
 
 Ava includes **90 built-in scenes** covering common smart home events. Scenes are loaded automatically based on your language (Chinese or English) and cached locally for offline use.
 
+### Notification Scene Library (0.6.9)
+
+0.6.9 adds a notification scene library where built-in, URL-based, and locally created scenes live together. Each scene can be previewed, copied, and edited. Its title, message, color, animation, and sound can all be configured directly.
+
+**Banner styles:** Important messages can fill the screen. Everyday reminders can use a small banner placed at the **top**, **center**, or **bottom**. A long message begins on one line and expands when tapped.
+
+**Icon library:** The icon library is also much larger. Search by name or scroll to reveal more choices. Icons load as needed, keeping the picker comfortable on older tablets.
+
+**Visual polish:** A banner now uses its selected color as a soft wash, while a white banner keeps a clear edge in the light theme. An optional, faint Home Assistant mark can also sit in the corner.
+
+**Scene management:** After saving, new and recently edited scenes appear near the top. Leaving after a temporary preview does not create an unfinished scene, and returning from preview or editing brings the list back to the same place. On landscape screens, the preview and save controls stay centered instead of stretching across the display.
+
+These scenes can be triggered through the Notification Scene entity in Home Assistant, making them useful for doorbells, washing machines, windows, and air-quality automations.
+
+Path: **Ava Settings -> Interaction -> Displays & Scenes -> Notification Scenes**
+
 ### Scene Categories
 
 **Security & Safety**
@@ -197,6 +213,8 @@ Go to **Settings** -> **Interaction** -> **Notification Scenes**
 | Notification Sound | Play sound when scene appears | On |
 | Custom Scene URL | URL to load custom scenes from | Empty |
 | Change Alarm Sound | Select timer alarm sound | Default |
+| Banner Position | Top / Center / Bottom (for banner-style scenes) | Center |
+| Scene Library | Preview, copy, edit built-in and custom scenes | — |
 
 > **Remember:** After changing any setting, restart the voice service for changes to take effect.
 
@@ -443,7 +461,7 @@ Ava includes a timer feature with alarm sound and scene integration.
 ### Stop Alarm
 
 When the timer alarm is ringing:
-- Say the stop word "Stop" (or "Ok Stop" with vsWakeWord engine) to dismiss it
+- Say "stop" to dismiss it (model-free native DSP detection, works on both engines)
 - Tap the time on screen to dismiss
 - If recognition is unreliable while the alarm plays, enable Software echo cancellation in Voice Config settings
 

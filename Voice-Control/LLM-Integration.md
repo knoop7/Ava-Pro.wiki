@@ -100,6 +100,23 @@ print(adb("shell am broadcast -a com.example.ava.ACTION_WAKE"))
 
 ---
 
+## No-Intent Teaching Tip
+
+When Home Assistant's **default Assist agent** (fixed sentence matching only) cannot understand a command, it returns a stock "Sorry, I couldn't understand that" reply. Ava detects this exact phrase — in every supported HA language pack — and shows a one-time teaching tip on the device screen:
+
+> The current voice assistant uses the **default Assist intent library** (fixed sentence matching only). Unrecognized commands return a "could not understand" reply. To enable natural-language conversation, switch the **Conversation agent**.
+
+The tip walks the user through:
+
+1. **Open HA Settings → Voice assistants**, edit the assistant, and set **Conversation agent** to an already-configured AI provider (OpenAI, Google AI, Claude, Ollama, etc.)
+2. **Optional:** Install [Claw Assistant](https://github.com/ha-china/ha_claw) for multi-turn tool calls and agent cascading
+
+The tip is dismissed permanently once acknowledged. It only triggers on the exact stock no-intent phrase — a bare "sorry" or a custom error message from a real LLM agent will never trigger it.
+
+> **Why this matters:** Most users who set up a voice satellite for the first time leave the default agent in place and assume voice control "just doesn't work well." Ava catches this exact failure mode and teaches the user how to fix it — without requiring a support ticket or a wiki search.
+
+---
+
 ## Installation
 
 ### Prerequisites
@@ -305,4 +322,4 @@ When Claw Assistant is set as the conversation engine in the HA Assist Pipeline:
 
 ---
 
-*Back to [Voice Control](Voice-Control)*
+*Back to [Voice Control](../Voice-Control)*

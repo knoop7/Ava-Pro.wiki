@@ -2,93 +2,52 @@
 
 Ava has two on-device wake word engines. Both run entirely locally — no audio leaves the device for wake detection. Compatible with Android 5-16.
 
-> **0.6.1** rewrote vsWakeWord's C++ inference path from the ground up, added an online model catalog, and introduced dual-stage microWakeWord verification. **0.6.2** fixed post-conversation delays, updated online model profiles, and added limited cross-window matching for `ok_nabu` and `ok_stop`.
+> **0.7.0+** replaced the legacy vsWakeWord engine with OpenWakeWord — a native C++ streaming engine using a shared 96-dimensional acoustic embedding and lightweight ONNX keyword classifiers. **0.7.3** added Chorus Wake multi-device arbitration, graded WebView performance scheduling, and improved timer/announce handling. See [Chorus Wake](../Chorus-Wake) for multi-device wake arbitration.
 
-## vsWakeWord: Browser Engine vs Ava Pro's Native C++ Port
+## Dual-engine design
 
-The original vsWakeWord by [jxlarrea](https://github.com/jxlarrea/voice-satellite-card-integration) is a browser-based engine — it runs in JavaScript inside a web page, using WebGPU compute shaders for inference. It is designed for the Voice Satellite browser extension that runs on top of Home Assistant's web UI.
+The two engines are independent architectures, not two encodings of the same graph.
 
-Ava Pro did not wrap or bridge that JavaScript engine. We rewrote the entire vsWakeWord concept from scratch as a native C++ library for Android. Every component that the original runs in JavaScript — audio feature extraction, model inference, phoneme decoding, fuzzy matching, energy gating, confirmation logic — was independently reimplemented in C++.
+**microWakeWord (default)** uses TensorFlow Lite binary classifiers. Models are **uint8 quantized at training time** — typically 50–80KB, cheap enough to run always-on on Android 5+ devices, including 1GB RAM tablets.
 
-| Dimension | Original (Browser) | Ava Pro (Native C++) |
-|-----------|-------------------|----------------------|
-| Runtime | JavaScript in browser | Native C++ library, compiled per ABI |
-| Compute | WebGPU compute shaders | CPU (custom-stripped ONNX Runtime) |
-| Platform | Any device with a modern browser + WebGPU | Any Android 5+ device, no browser needed |
-| GPU dependency | Requires WebGPU support (many old devices don't have it) | No GPU required — runs on pure CPU, works on Android 5+ |
-| Audio pipeline | Web Audio API → JS processing | Android AudioRecord → native C++ ring buffer |
-| Feature extraction | JavaScript FFT + Mel filterbank | Native C++ implementation, incremental (only computes new frames) |
-| Energy gate | JavaScript | Native C++, with sleep buffer replay |
-| Phoneme matching | JavaScript | Native C++ |
-| False wake defense | Same multi-layer concept | Same concept, reimplemented in C++ with additional optimizations |
-| Latency | JS → WebGPU dispatch overhead | Direct native calls, zero JNI in hot path |
-| Old device support | Needs WebGPU — most Android 5-9 devices excluded | Works on everything, including 1GB RAM tablets |
-| Background operation | Browser tab must stay open | Runs as a foreground service, screen off, no browser needed |
+**OpenWakeWord** is a **native C++ streaming engine** using a shared 96-dimensional acoustic embedding model and lightweight ONNX keyword classifiers. Feature extraction (melspectrogram), embedding inference, and keyword scoring all run in C++ on CPU. The engine is stateful and streams audio in 40 ms chunks (640 samples at 16 kHz). Model files are `id.json` (manifest) + `id.onnx` (float32 ONNX keyword classifier).
 
-**Why a native C++ rewrite matters:**
-
-- **No browser dependency.** The original requires a browser tab with WebGPU. Many wall-mounted tablets and kiosk devices don't have WebGPU, or their browsers are too old. Ava Pro's C++ engine runs directly on the device with no browser at all.
-- **No JavaScript overhead.** JavaScript engines add GC pauses, JIT warmup, and interpretation overhead. Ava Pro's C++ pipeline has none of that — every audio chunk is processed with predictable, constant-time native code.
-- **Works as a background service.** A browser tab must stay visible and active. Ava Pro's engine runs inside a foreground service — the screen can be off, the browser closed, the device in kiosk mode, and wake word detection still works.
-- **Android 5+ compatibility.** WebGPU requires Android 12+ in most browsers. Ava Pro's C++ engine works on Android 5, including devices with 1GB RAM and no GPU acceleration.
-- **Custom-stripped ONNX Runtime.** Instead of the full 17MB ONNX library, Ava Pro ships a 3.4MB (arm64) / 2.0MB (armeabi) reduced build containing only the operators the wake word models need. Model loading is faster, memory footprint is smaller, and the binary loads quicker on low-end devices.
-
-**Same model format, completely different engine.** Both use `.ort` model files and `.json` manifests with the same phoneme target structure. But the runtime that processes those models is entirely different — one is JavaScript in a browser, the other is a ground-up C++ library.
-
-## Differences from Original brownard/Ava — Wake Word Engine Only
-
-Ava Pro is based on [brownard/Ava](https://github.com/brownard/Ava). This section covers only the wake word engine differences.
-
-| Dimension | brownard/Ava (original) | Ava Pro (knoop7/Ava) |
-|-----------|--------------------------|----------------------|
-| Engine count | 1 (microWakeWord) | 2 (microWakeWord + vsWakeWord) |
-| microWakeWord engine | TFLite binary classification, sliding window threshold | Same engine, same 9 built-in models |
-| vsWakeWord engine | Not available | ONNX model + fully native C++ inference pipeline (FFT, CTC decode, edit distance, energy gate — all in C++) |
-| Built-in models | 9 micro (.tflite) | 9 micro (.tflite) + 3 vs (.ort) |
-| Model format (micro) | .tflite + .json | .tflite + .json (identical, V2/V3 compatible) |
-| Model format (vs) | N/A | .ort (ONNX) + .json manifest with phoneme targets |
-| Custom model loading | DocumentTreeWakeWordProvider (SAF folder picker in Settings) | In-app import (Wake Word Library) + APK assets injection — see [Custom Wake Words](Custom-Wake-Words) |
-| False wake defense | Threshold only (single layer) | Threshold (micro) or multi-layer gates (vs) |
-| Inference runtime | TensorFlow Lite | TensorFlow Lite + ONNX Runtime (custom stripped build) + native C++ pipeline |
-| CPU / memory footprint | Minimal | Minimal (micro) or moderate (vs, sleeps during silence) |
-
-### Why Ava Pro runs faster than the original
-
-The microWakeWord engine itself is identical between both apps — same models, same inference path. The speed difference comes from what happens around the engine, not inside it.
-
-**1. Stop word detection is no longer always-on.** The original runs the stop-word model continuously alongside the wake-word model — two models inference every audio chunk, 24/7, even when nothing is happening. Ava Pro (since 0.5.2) only activates the stop-word model when it is actually useful: when a timer alarm is ringing, or when a voice session is in progress (Listening / Processing / Responding). During idle standby, the stop model is completely skipped. This cuts continuous CPU load in half during the 99% of the time the device is just waiting.
-
-**2. vsWakeWord skips inference during silence.** When using the vsWakeWord engine, the energy gate completely bypasses ONNX inference when the room is quiet. The ONNX model only wakes up when the gate detects voice-like audio. On a quiet device sitting in a hallway, this means the ONNX engine effectively sleeps most of the time, while still catching the wake word the moment someone speaks.
-
-**3. Buffered audio replay on gate open.** When the energy gate transitions from closed to open (someone starts speaking), Ava Pro replays the last ~1 second of buffered audio through the ONNX model in a single batch. This means the beginning of the wake word — which happened while the gate was still deciding — is not lost. The user experiences instant wake detection without waiting for the model to warm up from silence.
-
-**4. Incremental feature extraction in native C++.** vsWakeWord extracts log-Mel features from audio in C++. Instead of recomputing the full feature window every chunk, the engine shifts the existing feature buffer and only computes the new frames. On a 1300ms window with 80ms chunks, this means computing ~6 new frames instead of ~128 every cycle — a 20x reduction in FFT work, all in native code.
-
-**5. Adaptive gain normalization.** vsWakeWord applies a smooth adaptive gain to normalize voice volume before inference. This means the model sees consistently-leveled audio regardless of distance or microphone sensitivity. Consistent input means the CTC confidence scores are more stable, which means the confirmation gates reach their threshold in fewer attempts — faster triggering with fewer false rejects.
-
-**6. Custom-stripped ONNX Runtime.** The ONNX Runtime shipped with Ava Pro is a custom reduced build — only the CPU execution provider, no GPU/NNAPI delegates, no training APIs. The native library is ~3.4MB (arm64) / ~2.0MB (armeabi) instead of the official 17MB. Model loading and session creation are faster, and the smaller binary loads into memory quicker on low-end devices. The tradeoff is no hardware acceleration, but for wake-word-sized models the CPU path is already fast enough and avoids the latency and compatibility issues of GPU/NNAPI on fragmented Android devices.
-
-**Net effect:** On a typical device in idle standby, Ava Pro's wake-word CPU usage is lower than the original because stop-word inference is skipped. When someone speaks, vsWakeWord's energy gate + buffered replay + incremental features make detection feel instant despite the heavier model. The microWakeWord engine path matches the original's speed; the vsWakeWord path trades higher peak CPU for smarter gating and faster perceived response.
+The engine runs inside a foreground service: the screen can be off, no browser is required, and detection continues in kiosk mode on Android 5+.
 
 ## Engine Comparison
 
-| Dimension | microWakeWord | vsWakeWord |
-|-----------|---------------|------------|
-| Architecture | TFLite binary classification | ONNX model + fully native C++ inference engine |
-| Model size | 50-80KB, uint8 quantized | ~500KB |
-| Inference | 10ms frame, stride 3 | 80ms cycle, 1300ms window |
-| Frontend | microfeatures | On-device audio feature extraction with smart energy gating |
-| Decision | 5-frame sliding window mean > threshold | Multi-layer false wake defense (energy gate → phoneme matching → confirmation → cooldown) |
-| Output | Scalar 0-1 probability | Phoneme sequence with traceability |
-| Wake-word swap | **Full retraining required** | **Manifest JSON hot-swap** |
-| CPU / memory | Minimal | Moderate (sleeps during silence) |
-| False wake defense | Threshold only (zero-sum trade-off) | Multi-layer independent gates |
-| Interpretability | None | Phoneme-level debugging |
-| Best for | Low-end Android 5+ persistent background | Noise-sensitive, explainability-required deployments |
+| Dimension | microWakeWord | OpenWakeWord |
+|-----------|---------------|--------------|
+| Architecture | TFLite uint8 binary classification | Native C++ streaming: shared embedding + ONNX keyword classifiers |
+| Model size | 50–80KB, uint8 quantized at training | ~500KB–2MB keyword `.onnx` + shared embedding model |
+| Inference | 10ms frame, stride 3 | 40ms chunks (640 samples), alternating A/B embedding phases |
+| Frontend | microfeatures (TFLite melspectrogram) | Native C++ melspectrogram (32 mel bins, 76-sample window) |
+| Shared embedding | No — each model is independent | Yes — all keywords share one 96-dim embedding model |
+| Decision | 5-frame sliding window mean > threshold | Consecutive-window confirmation (default 2 hits) + per-keyword cooldown |
+| Output | Scalar 0–1 probability | Scalar 0–1 score per keyword |
+| Wake-word swap | **Full retraining required** | **ONNX model hot-swap** — drop in a new keyword classifier |
+| CPU / memory | Minimal (always-on, by design) | Moderate; embedding computed once for all keywords |
+| False wake defense | Threshold + dual-stage verification | Threshold + consecutive-hit gate + neural VAD + optional built-in verifier |
+| Built-in models | 9 micro (`.tflite`) | 1 open (`.onnx`: `ok_nabu`) + shared embedding model |
+| Best for | Low-end Android 5+ persistent background | Multi-keyword, noise-robust, community model ecosystem |
+
+## How idle stays cheap
+
+**1. Stop-word detection is not always-on, and is not a model.** Stop detection runs only when it is useful: when a timer alarm is ringing, or when a voice session is in progress (Listening / Processing / Responding). During idle standby it is skipped entirely. It is also no longer a TFLite classifier — Ava uses its own model-free native DSP detector (see [Stop Words](#stop-words)) whose per-frame cost is a tiny fraction of a model inference.
+
+**2. OpenWakeWord compute gate.** After an adaptive 150–250 ms silence run, expensive native inference pauses. Confident silence closes quickly; VAD values near the speech boundary get more time. The gate reopens the moment voice-like audio returns.
+
+**3. Neural VAD gate.** A TFLite MicroVad model runs before wake scoring. The native engine's only speech check is an RMS energy lookback, which passes any loud non-speech (TV, music, machinery). The VAD gate never blocks scoring — it only suppresses a wake the classifier already accepted, and it fails open if the model is unavailable.
+
+**4. Alternating A/B embedding phases.** The native scheduler evaluates the two embedding phases on alternating 40 ms ticks, halving per-chunk compute. This is approximately an 86% reduction versus repeated full-window convolution work.
+
+**5. Shared embedding architecture.** All active keywords share one 96-dimensional embedding model. Adding a keyword does not add a new full inference path — it adds a tiny classifier head that reads the shared embedding. 1 keyword or 8 keywords, the embedding runs once.
+
+**Net effect:** In idle standby, wake-word CPU stays low because stop-word inference is skipped and OpenWakeWord's compute gate pauses during silence. When someone speaks, the VAD gate and consecutive-hit confirmation prevent false wakes while the shared embedding keeps multi-keyword cost flat.
 
 ## microWakeWord (default)
 
-microWakeWord is the default engine. It uses TensorFlow Lite with tiny quantized models. Each wake word is a separate `.tflite` model file paired with a `.json` config. The detector runs a sliding window average over the last 5 frames and triggers when the average probability exceeds the cutoff.
+microWakeWord is the default engine. It uses TensorFlow Lite with tiny uint8 models quantized at training time. Each wake word is a separate `.tflite` model file paired with a `.json` config. The detector runs a sliding window average over the last 5 frames and triggers when the average probability exceeds the cutoff.
 
 **Built-in micro models (9):**
 
@@ -104,90 +63,199 @@ microWakeWord is the default engine. It uses TensorFlow Lite with tiny quantized
 | `okay_nabu` | OK Nabu | Kevin Ahrendt |
 | `choo_choo_homie` | Choo Choo Homie | Michael Hansen |
 
-**Stop word:** `stop` (Stop) by Kevin Ahrendt.
+**Stop word:** "stop" — detected by Ava's own model-free native DSP detector (no TFLite model), independent of the wake-word engine.
 
-## vsWakeWord
+### microWakeWord Dual-Stage Verification
 
-vsWakeWord uses ONNX models for phoneme recognition, but the entire inference pipeline — from audio feature extraction to phoneme decoding to false wake confirmation — is implemented in pure C++. This is not a thin JNI wrapper around a Java library. Every hot-path computation (FFT, Mel filterbank, CTC decoding, edit distance, energy gate, counter logic) runs natively, with zero Java/Kotlin overhead in the audio processing loop.
+microWakeWord performs a fast second verification over the captured wake phrase. A chance confidence spike is no longer enough: the same model must confirm the contiguous audio sample at a slightly stronger threshold before Ava opens the assistant. This dual-stage path specifically reduces false wakes caused by television and background conversation while preserving the existing voiceprint check when voiceprint protection is enabled.
 
-Instead of a binary "is this the wake word?" classifier, it decodes audio into a phoneme sequence and matches against target phonemes. This makes it more robust to noise and accents. The native C++ implementation ensures maximum CPU cache utilization and minimal latency on low-end devices.
+## OpenWakeWord
 
-**Built-in vs models (3):**
+OpenWakeWord loads float32 `.onnx` keyword classifier graphs that read from a shared 96-dimensional acoustic embedding model. The entire pipeline — melspectrogram extraction, embedding inference, keyword scoring, consecutive-hit confirmation, cooldown — runs in native C++.
 
-| Model ID | Wake Word | Type |
-|----------|-----------|------|
-| `hey_jarvis` | Hey Jarvis | Wake word |
-| `ok_nabu` | OK Nabu | Wake word |
-| `ok_stop` | Ok Stop | Stop classifier |
+### Architecture
 
-### vsWakeWord Detection Pipeline
+```
+Audio (16 kHz, 40 ms chunks)
+    ↓
+Native C++ melspectrogram (32 mel bins, 76-sample window)
+    ↓
+Shared embedding model (ONNX, 96-dim output, 16-frame window)
+    ↓ Alternating A/B phases per 40 ms tick
+Keyword classifier 1 (ONNX)  →  score
+Keyword classifier 2 (ONNX)  →  score
+...
+    ↓
+Consecutive-hit gate (default 2) + per-keyword cooldown
+    ↓
+Neural VAD gate (suppresses non-speech false wakes)
+    ↓
+Wake dispatched
+```
 
-The engine uses a multi-layer gating architecture. Each layer independently filters out false wakes before the next layer runs:
+### Shared Embedding Model
 
-**Layer 1 — Energy Gate (Sleep/Wake):** A lightweight energy gate runs before any model inference. When the room is quiet, the engine is completely asleep — no computation, no decoding. Once audio energy exceeds the wake threshold, the engine transitions to active mode. After a few seconds of continuous silence, it returns to sleep.
+All keywords share one acoustic embedding model. Adding a keyword does not add a new full inference path — it adds a tiny classifier head that reads the shared embedding. 1 keyword or 8 keywords, the embedding runs once.
 
-**Layer 2 — Buffered Audio Replay:** While the energy gate was sleeping, audio was being buffered. When the gate opens (someone starts speaking), the buffered audio is replayed through the engine in a single batch. This means the beginning of the wake word — which happened while the gate was still deciding — is not lost. The user experiences instant wake detection without waiting for the model to warm up from silence.
+The embedding model is a float32 ONNX graph that takes a short window of melspectrogram frames and produces a compact acoustic fingerprint. The melspectrogram is computed in native C++ — no separate melspectrogram model is shipped. Classifier tensor names carry a per-model hash suffix; the engine binds by index, not by name, so models from different training runs all load correctly.
 
-**Layer 3 — Phoneme Matching:** The engine decodes audio into a phoneme sequence and matches against target phoneme sequences for each registered wake word. Multiple pronunciations per wake word are supported, with fuzzy matching to tolerate minor phoneme variations.
+### Built-in OpenWakeWord Model (1)
 
-**Layer 4 — Counter / Borderline Confirmation:** Two confirmation strategies prevent single-window false triggers:
-- **Counter mode**: Requires consecutive matches (typically 2) before triggering. A soft hold mechanism tolerates brief dips between syllables when speaking quickly. High-confidence detections can bypass the counter entirely.
-- **Borderline mode**: Detections near the threshold require a second confirming window within a short time frame. High-confidence detections trigger immediately.
+| Model ID | Wake Word | Author |
+|----------|-----------|--------|
+| `ok_nabu` | OK Nabu | Home Assistant community, collected by Florian Wartner (fwartner) |
 
-**Layer 5 — Per-Keyword Cooldown:** After a keyword triggers, it enters a cooldown period (default 2000ms, configurable per keyword in the manifest). This prevents the same wake word from firing repeatedly during a single utterance.
+Source: [fwartner/home-assistant-wakewords-collection](https://github.com/fwartner/home-assistant-wakewords-collection) (MIT license)
 
-**Layer 6 — Adaptive Gain Normalization:** A smooth adaptive gain normalizes voice volume before inference. This ensures the engine sees consistently-leveled audio regardless of distance or microphone sensitivity, making detection more stable and faster to trigger.
+### OpenWakeWord Manifest
 
-### Online Model Catalog & C++ Rewrite (0.6.1)
-
-The vsWakeWord engine received a substantial native rewrite. Ava now owns its C++ inference path, including ONNX model loading, log-mel processing, CTC decoding, threshold gates, consecutive-hit modes, cooldowns and clean post-dialogue reset behavior. This fixes models that were extremely difficult or impossible to trigger on some devices and gives downloaded models enough metadata to use their intended decoding strategy.
-
-vs models can now be discovered in an **online catalog**, downloaded with visible progress, removed again, and selected directly for **Wake Word 1** or **Wake Word 2**. A downloaded model is added to the active library immediately instead of showing as missing or requiring an application restart.
-
-### vsWakeWord Improvements (0.6.2)
-
-- **Post-conversation delay fixed.** VS Wake Word now resumes detection as soon as the normal audio window has refilled instead of remaining unresponsive for an additional period.
-- **Online model profiles updated.** Matching conditions for models including `alexa` and `jarvis` have been refined; previously downloaded profiles are normalized automatically.
-- **Cross-window matching for `ok_nabu` and `ok_stop`.** Carefully limited cross-window matching allows recognition to complete when there is a brief pause inside the phrase.
-
-> Actual VS Wake Word performance still depends on the model, language and accent, microphone, gain, and device performance.
-
-### vsWakeWord Manifest
-
-Each vs model is a pair: `id.json` (manifest) + `id.ort` (model file). The manifest defines the wake word's phoneme targets, detection thresholds, and runtime behavior. Multiple pronunciations per wake word are supported.
+Each keyword model is a pair: `id.json` (manifest) + `id.onnx` (float32 ONNX classifier). The manifest defines the keyword's threshold, confirmation gate, and cooldown.
 
 Key manifest fields:
-- `wake_word_targets` — phoneme ID sequences to match (multiple pronunciations allowed)
-- `wake_word_target_phonemes` — human-readable phoneme sequences for debugging
-- `runtime.required_hits` — how many consecutive matches needed to trigger (2 = double confirm)
-- `runtime.high_confidence_bypass` — skip the hit counter if confidence is very high
-- `runtime.cooldown_ms` — cooldown before the same keyword can trigger again
-- `stop_classifier` — `true` for stop-word models (different gating logic)
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `format` | `openwakeword-v1` | Manifest format version |
+| `id` | — | Keyword identifier |
+| `wake_word` | — | Human-readable wake word |
+| `model` | `id.onnx` | ONNX model filename |
+| `openwakeword.threshold` | 0.5 | Trigger cutoff (0.15–0.99) |
+| `openwakeword.required_hits` | 2 | Consecutive windows above threshold to trigger |
+| `openwakeword.cooldown_ms` | 2000 | Cooldown before same keyword can trigger again |
+| `openwakeword.sliding_window_size` | 1 | Sliding window size |
+| `built_in_verifier` | null | Model carries its own second-stage verifier (ONNX `If` gate) |
+| `stop_classifier` | false | Ava rejects these (stop detection is a built-in DSP detector) |
+
+### Cutoff Policy
+
+Community ONNX models are calibrated near 0.5. On the real engine they peak around 0.84–0.91; setting the cutoff too high drops recall rapidly — 0.92 fires nothing on `ok_nabu`.
+
+Ava's sensitivity slider is bounded by what the model can actually score. An out-of-reach strict request clamps down to the ceiling, never falls back to the manifest default. This prevents a leftover high sensitivity value from a different engine from silently making the detector deaf.
+
+**Consecutive-hit gate:** Every false positive observed in extended non-wake speech testing was a single-frame spike. Every genuine positive held multiple consecutive frames above threshold. Two consecutive hits reject every observed spike while preserving recall — a single-frame classifier spike can no longer trigger a wake.
+
+**Built-in verifier exemption:** Models that carry their own second-stage verifier (an ONNX `If` gating a verifier network, e.g. official `hey_jarvis`) emit a single-frame spike per utterance by design — the verifier already did the debouncing. For them the manifest gate runs as written, because the verifier holds every genuine negative well below threshold.
+
+### Offline Echo Verification
+
+Ava can burst-score the playback reference (echo) with the same keyword configs as the live engine. This offline pass runs in a separate engine instance with its own lock — never the live detect path — so a ~100–400 ms burst pass cannot stall live detection mid-playback. When the echo itself triggers the keyword, the wake is suppressed.
 
 ## Stop Words
 
-Stop words interrupt the current conversation or stop Ava's response (e.g., timer alarm).
+Saying "stop" interrupts the current conversation or stops Ava's response (e.g., timer alarm).
 
-| Stop Word | Engine | Model ID | Description |
-|-----------|--------|----------|-------------|
-| Stop | microWakeWord | `stop` | Default stop word for micro engine |
-| Ok Stop | vsWakeWord | `ok_stop` | Stop word for vs engine (`stop_classifier: true`) |
+### Built-in DSP Stop (default, no model)
 
-Stop-word detection only runs when actually needed (since 0.5.2): when a timer alarm is actively ringing, or when a voice session is in progress (Listening, Processing, Responding). During idle standby with no alarm, the stop model is skipped — cutting CPU load and heat.
+The bundled stop.tflite classifier was removed because it produced false triggers; it is replaced by Ava's own model-free native DSP detector. It matches the phonetic time structure of an isolated spoken "stop" — the specific sequence of fricative, closure, vowel, and abrupt ending that distinguishes "stop" from hisses, isolated vowels, and running speech.
 
-### microWakeWord Dual-Stage Verification (0.6.1)
+All energy thresholds are relative to an adaptive noise floor, so detection is microphone-gain invariant. A quiet room produces zero false triggers — something the old classifier could not guarantee.
 
-microWakeWord now performs a fast second verification over the captured wake phrase. A chance confidence spike is no longer enough: the same model must confirm the contiguous audio sample at a slightly stronger threshold before Ava opens the assistant. This dual-stage path specifically reduces false wakes caused by television and background conversation while preserving the existing voiceprint check when voiceprint protection is enabled.
+Stop detection only runs when actually needed: when a timer alarm is actively ringing, or when a voice session is in progress (Listening, Processing, Responding). During idle standby with no alarm, stop detection is skipped — cutting CPU load and heat.
+
+### Configurable Stop Word (0.7.3)
+
+The stop word is now configurable in Voice Configuration:
+
+| Option | Description |
+|--------|-------------|
+| **Built-in DSP "Stop"** | Default — no model, no sensitivity slider, zero inference cost |
+| **Any wake-engine model** | Use any model from the current wake engine as the stop word, with its own sensitivity |
+| **Off** | Disable stop detection entirely |
+
+Path: **Settings → Voice Config → Stop word**
+
+### Timer Ring and Stop-Word Interaction
+
+When a Home Assistant timer finishes, Ava enters timer-ringing mode:
+
+1. Ava ducks media audio and plays a timer-finished chime
+2. Stop-word detection activates (it is normally off during idle)
+3. Saying "stop" stops the timer ring
+4. The chime cycle is designed so the quiet gap between chimes is wide enough for a reactive "stop" to land in the quiet part — regardless of echo level
+5. When the timer is cancelled or stopped, media audio un-ducks and stop detection returns to its normal gating
+
+Timer STARTED/UPDATED/CANCELLED events from HA do not affect the ring — HA drops a timer from its registry the moment it fires, so a cancel can only refer to a still-pending timer, never the one ringing.
 
 ## Engine Switching
 
-Each engine stores wake words independently (`microWakeWords` / `vsWakeWords`). Switching engines auto-restores the last selection — no more lost models or silent failures. Cross-engine ID mapping: micro's `okay_nabu` auto-maps to VS's `ok_nabu`. HA-configured wake words also resolve correctly across engines. Service auto-restarts on engine switch, keeping the detector in sync with settings.
+Each engine stores wake words independently (`microWakeWords` / `openWakeWords`). Switching engines auto-restores the last selection — no more lost models or silent failures. Cross-engine ID mapping: micro's `okay_nabu` auto-maps to open's `ok_nabu`. HA-configured wake words also resolve correctly across engines. Service auto-restarts on engine switch, keeping the detector in sync with settings.
+
+**Legacy migration:** Settings previously stored as `vsWakeWords` are automatically read into `openWakeWords`. The serializer maps `VS_WAKE_WORD` to `OPEN_WAKE_WORD`. No user action needed.
+
+---
+
+## Wake Word Library & Catalog
+
+Ava ships with a built-in **Wake Word Library** — a complete model management system that lets you browse, download, import, and switch wake words without ever touching a desktop or editing APK files.
+
+### Two Tiers of Models
+
+| Tier | What it is | Where it shows up |
+|------|-----------|-------------------|
+| **Curated catalog** | Hand-picked models hosted in the Ava repository, tested and calibrated for Android | Wake Word 1/2 picker — the dropdown you use to select a wake word |
+| **Community catalog** | Open community model collections, auto-synced from upstream sources | Wake Word Library — browse, download, then set as active |
+
+The curated catalog is what you see in the wake-word picker. Community models live in the library — download one, then set it as your active wake word.
+
+### microWakeWord Community Catalog
+
+Ava reads a live `micro_community.json` from the Ava repository, which indexes the **microWakeWords V3 community library** — over 100 pretrained models covering dozens of wake phrases in multiple languages.
+
+| Source | Author | Credit |
+|--------|--------|--------|
+| [TaterTotterson/microWakeWords](https://github.com/TaterTotterson/microWakeWords) | Kevin Ahrendt, Michael Hansen, and community contributors | The V3 training pipeline and community model library that Ava's micro catalog builds on |
+| Bundled models | Kevin Ahrendt, Michael Hansen, adamlonslide | 9 models ship in the APK — Hey Jarvis, Alexa, Hey Mycroft, OK Nabu, Hey Home Assistant, Hey Luna, Hey Peppa Pig, Okay Computer, Choo Choo Homie |
+
+> **Thanks:** The microWakeWord project by Kevin Ahrendt and the V3 community library maintained by Michael Hansen (TaterTotterson) made on-device wake-word detection practical for Home Assistant. Ava builds on their work.
+
+### OpenWakeWord Community Catalog
+
+Ava reads a live `open_community.json` from the Ava repository, which indexes community-trained OpenWakeWord ONNX classifiers.
+
+| Source | Author | Credit |
+|--------|--------|--------|
+| [dscripka/openWakeWord](https://github.com/dscripka/openWakeWord) | David Scripka | The original openWakeWord project — shared acoustic embedding architecture and training pipeline |
+| [fwartner/home-assistant-wakewords-collection](https://github.com/fwartner/home-assistant-wakewords-collection) | Florian Wartner | Home Assistant community wake-word collection, including the bundled `ok_nabu` model |
+| Bundled model | Florian Wartner (fwartner) | `ok_nabu` ships in the APK — the only OpenWakeWord model bundled by default |
+
+> **Thanks:** David Scripka created the openWakeWord architecture. Florian Wartner collected and trained the Home Assistant community models. Ava's OpenWakeWord engine is built on their work.
+
+### What Makes Ava's Wake Word Engine Stronger Than the Upstream
+
+The upstream openWakeWord project runs on desktop Python. Ava ported the entire inference path to native C++ on Android and added several layers that the upstream does not have:
+
+| Capability | Upstream openWakeWord | Ava Pro |
+|-----------|----------------------|---------|
+| **Runtime** | Python on desktop | Native C++ on Android 5+ |
+| **VAD compute gate** | No | Neural VAD gates the embedding — silent frames skip ~96% of compute |
+| **Echo self-trigger protection** | No | Offline burst-scores playback reference; suppresses wake when the speaker itself triggers the keyword |
+| **Consecutive-hit gate** | Single threshold | Requires consecutive frames above threshold — rejects single-frame spikes that a raw threshold cannot |
+| **Built-in verifier support** | Partial | Detects models with their own second-stage verifier and adjusts the hit gate accordingly |
+| **Glue-rescue head** | No | Optional sidecar classifier that rescues wake words spoken in one breath with the command |
+| **Adaptive idle scheduling** | No | After confirmed silence, expensive inference pauses within 150–250 ms — idle CPU drops to near zero |
+| **Multi-keyword efficiency** | One embedding pass per chunk | Same — 1 keyword or 8 keywords, the embedding runs once |
+| **Mirror racing for downloads** | No | zh/ru locales race GitHub proxy mirrors concurrently; first success wins and sticks for subsequent downloads |
+| **SHA-256 verification** | No | Every downloaded model is SHA-256 verified against the catalog entry |
+
+Imagine a user named Riley who tried running upstream openWakeWord on a Raspberry Pi: it works, but it needs Python, a virtual environment, and constant CPU. On Ava, the same models run on a $30 Android tablet from 2018, with VAD gating, echo protection, and idle scheduling — things the upstream simply does not offer.
+
+### Import Your Own Models
+
+Beyond the catalogs, you can import your own trained models directly:
+
+- **microWakeWord:** `.tflite` + `.json` pair (V2/V3 format)
+- **OpenWakeWord:** `.onnx` + `.json` pair (`openwakeword-v1` format), or just an `.onnx` file (Ava auto-generates the manifest)
+- **ZIP import:** Pack multiple models in one ZIP — Ava unpacks and installs them in batch
+
+See [Custom Wake Words](Custom-Wake-Words) for the full import walkthrough.
+
+Path: **Settings → Voice Config → Wake Word Library**
 
 ## How to Change Wake Word
 
 1. Open Ava app
 2. Go to **Settings** -> **Voice Config**
-3. Find **Wake Word Engine** and choose microWakeWord or vsWakeWord
+3. Find **Wake Word Engine** and choose microWakeWord or OpenWakeWord
 4. Find **Wake Word 1** option
 5. Select your preferred wake word from the list
 6. Optionally configure **Wake Word 2** for dual wake word mode
@@ -198,6 +266,8 @@ Each engine stores wake words independently (`microWakeWords` / `vsWakeWords`). 
 Adjust sensitivity to control how easily the wake word triggers:
 - Higher sensitivity = easier to trigger, but more false positives
 - Lower sensitivity = fewer false positives, but may miss quiet speech
+
+**OpenWakeWord sensitivity range:** The slider is bounded by the model's calibration. For `ok_nabu` (manifest threshold 0.5), the slider ranges from 0.15 to 0.80. Above 0.80 the classifier no longer has headroom — ok_nabu measured 6/8 at 0.80, 5/8 at 0.87, 0/8 at 0.92. An out-of-reach strict request clamps down to the ceiling, never falls back to the manifest default.
 
 ## Wake Sound
 
@@ -236,4 +306,68 @@ Ava provides clear visual feedback during wake and conversation:
 
 ---
 
-*Back to [Voice Control](Voice-Control)*
+## Wake Continuity (0.7.3)
+
+Three improvements that make wake feel instant and never drops a sentence.
+
+### Pre-roll Capture
+
+The moment a wake fires, Ava starts buffering microphone frames — before the wake sound plays, before Chorus Wake arbitration, before the uplink opens. When the uplink finally opens, those buffered frames are spliced to the queue head. Home Assistant hears your voice as the first frame, not the wake-sound tail.
+
+Imagine a user named Jordan who says "Hey Nabu, turn on the kitchen lights" in one breath. Without pre-roll, HA would miss "turn on the kitchen lights" because the uplink wasn't open yet. With pre-roll, the entire phrase is captured and delivered.
+
+### Continuous Conversation
+
+In continuous conversation mode, after TTS finishes a continue chime plays and the satellite re-enters listening with the same HA conversation ID — no wake word needed. You can issue command after command in a natural flow.
+
+### TTS Echo Self-trigger Protection
+
+When the assistant's response text contains the wake phrase (e.g. "I've set the Nabu timer"), wake detection is held for the estimated TTS duration so the assistant cannot wake itself. Wake and stop channels are separated — a response mentioning the stop phrase does not lock wake, and a response mentioning the wake phrase does not lock stop.
+
+---
+
+## Performance Benchmarks
+
+Ava's wake-word engines were benchmarked against a deliberately difficult stress corpus and Sherpa-ONNX (a third-party ONNX speech recognition toolkit).
+
+### Test Corpus
+
+| Property | Value |
+|----------|-------|
+| Total clips | 1,056 |
+| Positive clips | 864 |
+| Negative clips | 192 |
+| Speakers | 12 |
+| Locales | 11 |
+| Speech styles | Isolated and glued |
+| Noise conditions | Clean, pink, babble, brown, white, room, room+pink, narrowband |
+| Noise levels | ~5–20 dB SNR |
+
+### Results
+
+| Engine / Configuration | Recall | False-fire rate |
+|------------------------|-------:|----------------:|
+| microWakeWord default (`c=0.79`, `w=5`) | 38.3% | 2.08% |
+| microWakeWord sensitive (`c=0.50`, `w=1`) | 56.7% | 7.29% |
+| OpenWakeWord default | 24.0% | 6.25% |
+| OpenWakeWord strict | 15.3% | 1.56% |
+| Sherpa-ONNX | 4.3% | 0.00% |
+
+### Grouped Results
+
+| Condition | microWakeWord | OpenWakeWord | Sherpa-ONNX |
+|-----------|--------------:|-------------:|------------:|
+| Clean isolated | 94.4% | 38.9% | 19.4% |
+| Noisy isolated | 56.6% | 26.8% | 3.0% |
+| Glued speech | 16.9% | 20.1% | 4.2% |
+| Isolated speech | 59.7% | 27.8% | 4.4% |
+
+### OpenWakeWord Host Throughput
+
+OpenWakeWord's shared embedding architecture keeps per-keyword cost flat. On a modern host, a single keyword processes a 40 ms chunk in under 1 ms — roughly 85× realtime. Adding more keywords adds only the tiny classifier head cost, not another full inference path. Even with 8 active keywords, the engine stays well above 15× realtime.
+
+> **Caution:** These are repository-host and stress-corpus measurements, not universal Android-device guarantees. The corpus is deliberately difficult. Sherpa-ONNX's zero false-fire rate reflects the selected threshold/test setup, not a universal statement about the entire Sherpa-ONNX ecosystem.
+
+---
+
+*Back to [Voice Control](../Voice-Control)*

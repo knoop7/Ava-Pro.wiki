@@ -2,6 +2,27 @@
 
 Ava exposes a set of ADB-controllable broadcast actions and shell commands for headless setup, automation, and remote control. These are useful for kiosk deployments, batch provisioning, and integrating Ava into existing device management workflows.
 
+> **0.7.3** added an ADB Control Gate that safely manages when ADB commands are accepted, preventing conflicts between Fleet management, Shizuku, and manual ADB sessions.
+
+---
+
+## ADB Control Gate (0.7.3)
+
+When multiple ADB paths are active at the same time — Fleet management, Shizuku, a manual `adb shell` session, and Home Assistant automations all sending commands — they can conflict. One path might tear down a connection another path is using, or a command might arrive while the ADB stack is mid-restart.
+
+The ADB Control Gate is Ava's internal traffic controller for ADB commands:
+
+| Scenario | How the Gate Handles It |
+|----------|------------------------|
+| Fleet and manual ADB both active | Commands are serialized — no interleaving that could corrupt state |
+| ADB stack restarting | Commands are held briefly until the stack is ready, then released |
+| Shizuku permission revoked mid-session | Pending commands are dropped cleanly instead of hanging |
+| Home Assistant automation fires while Fleet is connected | Both can coexist — the gate routes each command to the right path |
+
+The gate is **fail-open**: if the gate itself cannot determine the correct path (for example, during a cold start before any ADB path has registered), commands are allowed through rather than silently dropped. This ensures that kiosk deployments never get stuck because the gate is being overly cautious.
+
+No configuration needed — the gate is always active when ADB commands are enabled.
+
 ---
 
 ## Recommended ADB Tools
@@ -99,7 +120,7 @@ The rest of this page uses `com.example.ava` as the default. Replace it with you
 
 ## Voice Control Commands
 
-These trigger voice actions remotely via ADB broadcast. The receiver is exported, so no root or Shizuku is needed.
+These trigger voice actions remotely via ADB broadcast. **ADB Control** must be on (Settings → Android Intent Executor). No root or Shizuku is needed.
 
 ### Manual Wake
 

@@ -4,6 +4,8 @@ Ava streams live camera video and snapshots directly to Home Assistant via the n
 
 Compatible with Android 5-16.
 
+> **0.6.6** fixed a bug where devices with only a rear camera stayed black forever because the app locked onto a missing front camera (PR #163 by @gilcu2). **0.6.9** added the ability to display a camera feed on the screensaver layer, triggered by Home Assistant. **0.7.3** fixed RTSP camera resource ordering and added bounded HLS startup waits for more reliable camera streaming.
+
 ---
 
 ## Why Ava's Camera Is Smoother Than WallPanel
@@ -84,7 +86,7 @@ Go to **Settings** -> **Advanced**
 |---------|-------------|---------|
 | Remote Camera | Allow HA to control camera remotely | Off |
 | Camera Mode | Snapshot or Video mode | Snapshot |
-| Camera Selection | Front or back camera | Front |
+| Camera Selection | Front or back camera (auto-detects available cameras) | Front |
 | Video FPS | Video stream frame rate (1-15) | 2 fps |
 | Video Resolution | Video stream resolution (240-720) | 240p |
 | Image Orientation | Auto, Portrait, Portrait Flipped, Landscape, Landscape Flipped | Auto |
@@ -526,6 +528,14 @@ cards:
 ---
 
 ## Performance Tips
+
+### RTSP & HLS Streaming (0.7.3)
+
+Ava 0.7.3 fixed two long-standing issues with network camera streams:
+
+**RTSP resource ordering:** RTSP cameras require a specific sequence of resource setup before video can flow. Previous versions could deadlock if the camera responded slowly to one step in the sequence — the stream would hang forever instead of timing out and retrying. The fix ensures resources are set up in the correct order with proper timeout handling at each step.
+
+**Bounded HLS startup:** HLS (HTTP Live Streaming) cameras can take a variable amount of time to produce their first segment. Previous versions waited indefinitely, which could freeze the camera view if the stream never started. The fix adds a bounded startup wait — if the first segment doesn't arrive within a reasonable window, Ava reports the failure instead of hanging.
 
 ### For Best Video Quality
 

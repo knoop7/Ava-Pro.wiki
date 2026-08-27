@@ -2,7 +2,7 @@
 
 Ava can update itself two ways: an in-app stable updater that compares against `version.json`, and a native Home Assistant **Update entity** that reads GitHub releases (including beta artifacts) and installs through Android's Download Manager.
 
-> The HA Update entity shipped in **0.6.1** ("Every Screen, One System"); SHA-256 verification, dismissed-stable memory and language-based download routes were tightened in **0.6.2**. **0.6.4** adds an on-device **Software Update Center** that brings release notes, version selection, downloads, and installation together in one page.
+> The HA Update entity shipped in **0.6.1** ("Every Screen, One System"); SHA-256 verification, dismissed-stable memory and language-based download routes were tightened in **0.6.2**. **0.6.4** adds an on-device **Software Update Center** that brings release notes, version selection, downloads, and installation together in one page. **0.6.9** redesigned the Software Update page with release cover art, clearer install/update/reinstall buttons, and mirror-aware download routing. **0.7.3** added download mirror racing and GitHub response reuse for faster, more reliable updates on slow or unreliable networks.
 
 ---
 
@@ -74,11 +74,13 @@ The **Software Update** page under Device Services brings the complete update fl
 - The installed version
 - The full GitHub release notes for every published release
 - Every published Ava release that includes an APK, not just the latest one
+- Release cover art (0.6.9)
 
 **What you can do:**
 - Update or reinstall the latest version
 - Manually select an older release when troubleshooting requires it
 - Download, verify, and install as one continuous task with visible progress
+- Choose between **Update** (newer version) and **Reinstall** (same version) buttons (0.6.9)
 
 **Defaults:**
 
@@ -99,6 +101,16 @@ The **Software Update** page under Device Services brings the complete update fl
 Path: **Ava Settings -> Device Services -> Software Update**
 
 Thanks to `@realroywalker` for requesting improved update controls in [#156](https://github.com/knoop7/Ava/issues/156).
+
+### Clearer Update States (0.6.7)
+
+The update page now clearly says whether it is downloading, waiting for the Android confirmation prompt, or unable to load because of the network, with a direct **Retry** action. Longer translated button labels resize instead of wrapping awkwardly.
+
+Ava can also distinguish a genuinely new release from a rebuilt package carrying the same version more reliably, reducing missed updates and repeated reminders after an update is already installed.
+
+### Built-in Firmware Package (0.6.9)
+
+Version 0.6.9 officially updates the built-in Ava Pro firmware package to **2026.09.1**. It provides one matching foundation for Pro voice, audio, and long-running operation, allowing the related app fixes to work against the same firmware generation.
 
 ---
 
@@ -172,6 +184,17 @@ Version checks, release notes, Gecko engine packages, scene data, and the Fleet 
 The proxy prefix is `https://ghfast.top/` prepended to the original GitHub URL. URLs already containing `ghfast.top` are not double-proxied.
 
 This reduces long waits and interrupted downloads in regions where GitHub direct access is unreliable.
+
+### Mirror Racing & Response Reuse (0.7.3)
+
+When downloading an update, Ava now races multiple mirrors simultaneously and commits to whichever responds first. This eliminates the worst-case scenario where a slow or unresponsive mirror holds the download hostage while a fast one is ready.
+
+- Multiple download sources are started at the same time
+- The first source to deliver usable data wins; the others are cancelled
+- GitHub API responses are cached and reused across update checks, so repeated checks don't re-fetch the same release metadata
+- If one source fails mid-download, Ava can fall back to another without restarting from zero
+
+This is particularly effective in regions where GitHub direct access is intermittent — the mirror and direct path race, and whichever is faster on this specific network at this specific moment wins.
 
 ---
 

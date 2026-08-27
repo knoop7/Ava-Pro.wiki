@@ -2,6 +2,8 @@
 
 The Android Intent Executor allows you to remotely execute Android Intents from Home Assistant: open apps/settings (**launch**), or send **broadcast** intents (Home Assistant Companion compatible).
 
+> **0.6.3** introduced Android broadcast intent support, including both the simpler `broadcast:ACTION_NAME` format and Home Assistant Companion-style intent fields. **0.6.4** added HA Companion alias keys (`intent_action`, `intent_package_name`, `intent_class_name`, `intent_extras`) for direct compatibility with HA Companion docs.
+
 ---
 
 ## Overview
@@ -19,9 +21,10 @@ required fields in Home Assistant.
 
 ## Setup
 
-1. **Settings** → **Device Controls** → **Diagnostic Sensors**
-2. Enable **Android Intent Executor**
-3. Enable **Show in Home Assistant**
+1. **Settings** → **Experimental** → **Android Intent Executor**
+2. **ADB Control** (first card) — inbound ADB / local broadcasts that control Ava (mute, wake, start/stop service). Turn it off to ignore those broadcasts from ADB and other apps on the device.
+3. **Android Intent Executor** (second card) — outbound intents from Home Assistant
+4. Enable **Show in Home Assistant** on the second card to publish `launch_intent`
 
 After enabling the service or upgrading from an older multi-field version, restart the
 voice satellite or reload the ESPHome integration so Home Assistant refreshes the schema.
@@ -202,7 +205,7 @@ automation:
 
 ### Control Ava itself (headless)
 
-No UI opens — the device just reacts:
+These broadcasts need **ADB Control** on (first card). No UI opens — the device just reacts:
 
 ```yaml
 # Toggle microphone

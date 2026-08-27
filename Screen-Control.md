@@ -12,12 +12,16 @@ Screen control features allow you to manage the display remotely from Home Assis
 
 ## Keep Screen On
 
-Prevent the screen from dimming or turning off.
+Prevent the screen from dimming or turning off. When a browser or screensaver page is visible, the screen stays awake as long as the page is present.
 
 ### How to Enable
 
 1. Go to **Settings** -> **Device Controls** -> **Display**
 2. Turn on **Keep Screen On**
+
+### Browser Keep Screen On (0.6.5)
+
+The Web screensaver, when active as a resident page, also keeps the screen on while it is visible. The page is released only when the screensaver is disabled, Ava exits, or its service ends.
 
 ---
 
@@ -40,6 +44,12 @@ target:
 data:
   value: 128  # 0-255
 ```
+
+### Pure-Black Overlay Fallback (0.7.3)
+
+On devices without Root or Shizuku, Ava cannot write system brightness directly. 0.7.3 adds a **pure-black low-brightness overlay fallback** — instead of changing the system brightness, Ava draws a translucent black overlay over the active window to dim the display. This changes only the active window's perceived brightness, never the system brightness setting.
+
+This means brightness control works on devices that previously had no option at all — no root, no Shizuku, just a working overlay.
 
 ---
 

@@ -4,7 +4,7 @@ Ava turns an Android device into a full Bluetooth gateway for Home Assistant —
 
 Compatible with Android 5-16.
 
-> **0.6.0** added IRK support for private address resolution and ESPHome 2026.8.1 compatibility. **0.6.1** hardened scanning for screen-off operation and completed tracked-device IRK management. **0.6.2** fixed presence stopping after screen-off on some Samsung/ROM combinations.
+> **0.6.0** added IRK support for private address resolution and ESPHome 2026.8.1 compatibility. **0.6.1** hardened scanning for screen-off operation and completed tracked-device IRK management. **0.6.2** fixed presence stopping after screen-off on some Samsung/ROM combinations. **0.6.3** added Bluetooth proxy self-recovery with stale scanning detection and system radio check. **0.7.3** added presence AI with flap suppression, peer-deaf coordination, and dark-wake deaf-window grace for multi-Ava homes.
 
 ---
 
@@ -114,6 +114,16 @@ This means placing 2-3 Ava devices in different rooms will not cause all of them
 
 ---
 
+## Bluetooth Proxy Self-Recovery (0.6.3)
+
+The Bluetooth proxy now monitors for stale scanning and automatically attempts a controlled soft restart.
+
+On rooted or Shizuku-enabled devices, Ava can perform deeper recovery when the Android Bluetooth stack becomes unresponsive. Recovery avoids interrupting active GATT connections, temporarily pauses conflicting BLE advertising when necessary, and is cancelled immediately when the Bluetooth master switch is disabled.
+
+Ava also checks whether the system Bluetooth radio is disabled. Root, Shizuku, and device-owner installations can restore it silently; standard installations receive the normal Android confirmation prompt.
+
+---
+
 ## Settings
 
 Go to **Settings** -> **Bluetooth**
@@ -220,6 +230,40 @@ Tier assignment:
 
 ---
 
+## Presence AI (0.7.3)
+
+When multiple Ava devices in the same home are all scanning for Bluetooth presence, they can disagree about which room a person is in. A phone's BLE signal bounces off walls and bodies — the same person can appear in two rooms at once, or flap back and forth every few seconds.
+
+Presence AI is Ava's multi-device presence arbitration system. It runs entirely on-device over the local network — no cloud, no central server.
+
+### What It Does
+
+| Problem | How Presence AI Handles It |
+|---------|---------------------------|
+| **Flapping** — person appears in room A, then B, then A every few seconds | Strike-based flap suppression: each room accumulates strikes before claiming a move. Strikes decay over time, so a brief signal dip doesn't trigger a room change |
+| **Stale coverage** — a room's scan data is too old to trust | Coverage expires after a staleness threshold; stale rooms don't participate in arbitration |
+| **Peer deafness** — another Ava in the group stopped responding | Hold-away grace period prevents a single unresponsive peer from blocking arbitration for the whole group |
+| **Dark-wake deafness** — a peer wakes briefly but its BLE stack hasn't initialized | Deaf-window grace gives the peer time to come online before treating it as absent |
+| **Ambient stale** — background noise level is too old to compare against | Ambient data has its own staleness threshold, separate from scan coverage |
+
+### How Peers Coordinate
+
+Ava devices share presence state over the local network. Each device reports what it sees; the group arbitrates who is where. No single device is the "boss" — arbitration is distributed and symmetric.
+
+- A device that sees a stronger, fresher signal wins the claim
+- A device whose data is stale or whose BLE stack is recovering is given grace, not penalized
+- When a device leaves the group (screen off, app killed), its claims expire naturally
+
+### What It Does NOT Do
+
+- Does not send audio or personal data to other devices — only presence state
+- Does not require a central server or Home Assistant involvement
+- Does not override Home Assistant's own presence entities — it feeds into them
+
+Path: **Ava Settings → Bluetooth → Presence AI**
+
+---
+
 ## Low-End BLE Compatibility
 
 Devices with limited BLE chips (Echo Show, cheap tablets, some MediaTek/Spreadtrum/Allwinner devices) run in compatibility mode:
@@ -271,6 +315,12 @@ Bluetooth presence and proxy operation now adapt when Android locks the screen. 
 Fixed Presence Detection stopping after the screen turns off on some Samsung devices and customized Android ROMs. Ava builds directed scan filters from tracked MAC addresses, manufacturer IDs, and service UUIDs so Android does not suspend an unfiltered BLE scan while the device is locked. If scanning stalls, Ava restarts the scan path according to device capabilities and coordinates Bluetooth resources between Presence Detection, the Home Assistant Bluetooth Gateway, and the BLE proxy.
 
 > **Note:** Presence Detection and the Home Assistant Bluetooth Gateway remain separate systems. Disabling the corresponding feature or the Bluetooth master switch cleans up its scan, advertising, and proxy resources independently.
+
+### Stale Bluetooth Config Entry Cleanup (0.7.3)
+
+When Ava's Bluetooth proxy is disabled, Home Assistant can leave behind a stale `bluetooth` config entry that still shows in the integrations list. 0.7.3 adds automatic cleanup: when the proxy is turned off, Ava removes its remote Bluetooth scanner config entry from Home Assistant so the integrations page stays clean.
+
+This runs automatically — no manual action needed. The cleanup uses HA's REST API to delete the orphaned entry.
 
 ---
 

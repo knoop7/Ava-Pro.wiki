@@ -6,6 +6,8 @@ The voiceprint engine processes audio on a dedicated low-priority worker, comple
 
 Compatible with Android 5-16.
 
+> **0.6.7:** Manual voiceprint recording no longer mistakes normal-volume or shorter speech for "not heard" so easily, while genuine silence still asks you to try again. **0.7.3:** Voiceprint mode selection is now a first-class setting with explicit Auto/Manual toggle. Manual mode requires 5 samples per user (`MANUAL_ENROLLMENT_SAMPLES = 5`), with enrollment count persisted per user slot.
+
 ---
 
 ## When to Use Voiceprint
@@ -194,4 +196,4 @@ action:
 
 ---
 
-*Back to [Voice Control](Voice-Control)*
+*Back to [Voice Control](../Voice-Control)*

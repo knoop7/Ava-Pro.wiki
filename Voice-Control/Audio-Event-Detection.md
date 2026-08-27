@@ -46,7 +46,7 @@ Seven sound categories are supported:
 | Type | Description | Example Use Case |
 |------|-------------|-----------------|
 | **Alarm** | Smoke and CO alarm tones | Fire safety monitoring |
-| **Baby crying** | Infant crying or distress sounds | Baby monitor automation |
+| **Noise** | Crying, distress, or other everyday household sounds (renamed from "Baby crying" in 0.6.7) | Baby monitor, general alert |
 | **Cough** | Coughing sounds | Health tracking |
 | **Doorbell** | Doorbell and chime sounds | Visitor notification |
 | **Glass breaking** | Shattering or impact on glass | Security automation |
@@ -84,6 +84,8 @@ sensor.your_device_name_audio_event
 The sensor reports the detected event label (e.g., `alarm`, `baby_cry`, `doorbell`), or `idle` when no event is active.
 
 After an event is published, the sensor holds the label for a configurable duration (5-60 seconds, default 30 seconds) before returning to `idle`. The display duration can be adjusted in Settings and takes effect immediately.
+
+> **0.6.7:** The former "Baby cry" label is now the more everyday "Noise," covering crying or distress sounds and clearly warning that this category may produce more false alerts. This avoids presenting it as a dedicated baby monitor.
 
 ### Automation Example
 
@@ -128,7 +130,7 @@ action:
 
 | Scenario | Recommended Types | Sensitivity |
 |----------|------------------|-------------|
-| Baby monitor — notify parents when baby cries | Baby crying | Catch more events |
+| Baby monitor — notify parents when baby cries | Noise | Catch more events |
 | Fire safety — alert on smoke alarm tones | Alarm | Catch more events |
 | Security — detect glass breakage | Glass breaking | Fewer false alerts |
 | Doorbell notification while away | Doorbell | Balanced |
@@ -142,4 +144,4 @@ action:
 
 ---
 
-*Back to [Voice Control](Voice-Control)*
+*Back to [Voice Control](../Voice-Control)*

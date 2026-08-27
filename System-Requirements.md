@@ -25,8 +25,9 @@ Ava supports Android 5-16, including 32-bit devices. Cheap tablets and old phone
 | Portuguese | Full |
 | Vietnamese | Full |
 | German | Full (added in 0.5.2) |
+| French | Full (added in 0.7.3) |
 
-System language automatically selects the UI language.
+System language automatically selects the UI language. Interaction category names and update states are aligned across all supported languages (0.6.7+).
 
 ---
 
@@ -126,6 +127,17 @@ Ava automatically detects device capabilities and adjusts features based on hard
 | Proximity Sensor | Proximity sensor wake feature |
 | Environment Sensors | Temperature/humidity/pressure data |
 | BLE Capabilities | Bluetooth proxy capability tier |
+| Display density | Detect misconfigured panels and offer Interface scale (0.7.3) |
+
+### Interface Scale (0.7.3)
+
+Some white-label tablets report a display density that is too high for their actual screen size — every sp/dp renders physically tiny, making the UI unreadable. 0.7.3 adds a manual **Interface scale** slider (75%–200%, 5% steps) that wraps the whole UI consistently: density, dp dimensions, and every layout breakpoint move together.
+
+- **100%** short-circuits to the untouched context — devices that never touch the slider keep today's rendering bit for bit
+- When a device's reported configuration is outside the design envelope (common on white-label tablets), Ava offers the slider once as a nudge
+- The same page also toggles landscape split view and the main-list bottom pull-handle
+
+Path: **Ava Settings → Advanced → Settings style → Interface scale**
 
 ---
 

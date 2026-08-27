@@ -2,7 +2,7 @@
 
 The Mod Store installs and manages extension modules for Ava. Mods add new features, device-specific hardware support, and custom integrations, all without modifying Ava itself.
 
-> **0.6.2** reorganized the store into **Catalog**, **Manage**, and **Updates** pages; added offline ZIP import; and improved catalog refresh with regional mirror routing.
+> **0.6.2** reorganized the store into **Catalog**, **Manage**, and **Updates** pages; added offline ZIP import; and improved catalog refresh with regional mirror routing. **0.6.7** adapted the Mod update footer to available width so author names are no longer squeezed out.
 
 ---
 
@@ -159,6 +159,9 @@ Yes. In **Mod Store → Manage → Import mod**, select a valid mod ZIP from the
 2. Grant the required permission
 3. If permission was denied permanently, open app settings and allow it
 4. Some mods require root or ADB provisioning
+
+### Mod won't load on Android 14+? (0.7.3 fix)
+Android 14+ refuses to load writable DEX/JAR files. 0.7.3 fixes this: JARs are marked read-only immediately after writing, checked again before loading, and existing installations are automatically repaired. If a mod was installed on an older Android version and stops loading after a system update to 14+, simply re-enable it — Ava repairs the permissions automatically.
 
 ### Voice service restarts after mod changes?
 This is expected. After enable, disable, or update, the voice service restarts automatically to apply changes. This ensures the mod is properly loaded or unloaded.

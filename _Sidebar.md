@@ -11,9 +11,14 @@
   - [Audio Configuration](https://github.com/knoop7/Ava/wiki/Audio-Configuration)
   - [Text to Speech](https://github.com/knoop7/Ava/wiki/Text-to-Speech)
   - [Settings & Services](https://github.com/knoop7/Ava/wiki/Settings-Summary)
+- [[Chorus-Wake]]
+- [[ESPHome-Encryption]]
+- [[HA-Direct-Connection]]
 - [[Browser]]
 - [[Screensaver]]
 - [[Floating-Windows]]
+- [[Home-Launcher]]
+- [[Home-Screen-Widgets]]
 - [[Notification-Scenes]]
 - [[Quick-Entity]]
 - [[Sensors]]

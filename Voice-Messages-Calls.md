@@ -2,7 +2,7 @@
 
 Ava turns multiple devices into a simple voice network inside your home. Send a quick voice message to another room, keep messages on a message board, start a live voice or video call between Ava devices on the same local network, or drive all of this from Home Assistant automations.
 
-> **0.6.0** added a local self-view during video calls, bringing calling, answering, remote video, self-view, mute and camera switching together into a complete visual loop.
+> **0.6.0** added a local self-view during video calls, bringing calling, answering, remote video, self-view, mute and camera switching together into a complete visual loop. **0.7.3** added a real-time video enhancement pipeline for calls and a device search function for finding the right Ava to call.
 
 ---
 
@@ -129,6 +129,55 @@ When someone calls your device:
 | No answer | The other device did not answer in time |
 | Declined | The other device declined |
 | Call ended | The other party hung up |
+
+---
+
+## Video Call Enhancement (0.7.3)
+
+Video calls on older Android tablets often look washed out — low-quality front cameras, cheap sensors, and uncalibrated displays combine to produce flat, dull video. Ava 0.7.3 applies a real-time enhancement pipeline to both the local self-view and the outgoing video stream.
+
+The pipeline runs entirely on-device with two stages:
+
+1. **Color polish** — Saturation and contrast are gently boosted to compensate for flat camera output, with a small brightness lift to improve visibility in dim rooms
+2. **Soft sharpening** — A light unsharp mask restores edge detail that cheap camera sensors tend to blur
+
+The enhancement is tuned to look natural, not over-processed. It is specifically designed for the low-resolution, low-framerate video that legacy front cameras produce — the kind of 480p-at-8fps stream typical of wall-mounted tablets and Echo Show devices.
+
+The pipeline only processes common pixel formats and caps the working resolution to keep CPU usage low on older hardware. It does not alter snapshots, camera-based automations, or the screensaver camera view.
+
+### Call Audio Quality
+
+Voice call audio uses Opus codec compression with a deliberate noise-suppression stage:
+
+- **Opus codec** — wideband speech codec, same family used by VoIP and video conferencing
+- **Delayed noise suppression** — a ~300 ms PCM buffer feeds mild RNNoise-style suppression before encode, trading a small latency increase for cleaner call audio on noisy devices
+- **Ringback tone** — when you place an outbound call, a quiet ringback tone loops on your side until the peer answers or the call times out (60 s), so you know the call is still connecting
+
+> Most kiosk apps that add intercom features use raw PCM or AMR with no noise processing — background noise from a kitchen or hallway goes straight through. Ava's delayed noise suppression is the same approach used by desktop VoIP clients, adapted for Android.
+
+---
+
+## Device Search (0.7.3)
+
+With several Ava devices in a home, finding the right one to call can be tedious. 0.7.3 adds a device search function to the call screen — type a name or room and the matching devices appear instantly.
+
+- Searches device name, room label, and custom display name
+- Works for both voice messages and live calls
+- Results update as you type
+
+### Video Call Quality Presets (0.7.3)
+
+Video calls now offer three quality presets, tuned for different device and network conditions:
+
+| Preset | Resolution | FPS | Best For |
+|--------|-----------|-----|----------|
+| Smooth | 480p | 8 fps | Default; works on any device including 1GB RAM tablets |
+| HD | 640p | 10 fps | Good LAN; clearer video on modern devices |
+| Ultra HD | 720p | 12 fps | Best LAN; maximum quality when both devices have good hardware |
+
+The preset applies the next time you turn on video during a call — it does not interrupt an active call. The video enhancement pipeline (color polish + soft sharpening) runs on all three presets.
+
+Path: **Settings → Interaction → Voice Messages & Calls → Video call quality**
 
 ---
 

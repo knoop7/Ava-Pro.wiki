@@ -27,6 +27,7 @@ This page collects common questions and solutions for using Ava.
 2. Ava killed by system
 3. Battery optimization restrictions
 4. Android 14+ foreground-service rules delaying startup or restart
+5. CPU entering deep sleep when screen turns off (battery tablets)
 
 **Solutions:**
 1. Check WiFi signal strength
@@ -35,6 +36,7 @@ This page collects common questions and solutions for using Ava.
 4. Keep device charging
 5. Restart the voice satellite from the Ava sidebar or Home Assistant button if it did not auto-recover
 6. Since 0.5.9, startup and recovery are more resilient on Android 14+ — ensure you are on the latest version
+7. **0.7.3:** Enable **Keep CPU awake when screen is off** in **Settings → Service features → Keep Running** — prevents deep sleep from swallowing the HA heartbeat on battery tablets
 
 ### How to disable battery optimization
 
@@ -42,6 +44,24 @@ This page collects common questions and solutions for using Ava.
 2. Go to **Battery** or **App Management**
 3. Find **Ava**
 4. Select **Unrestricted** or **Allow background activity**
+
+### Keep Running (0.7.3)
+
+The old **Auto Restart** page was renamed and expanded into **Keep Running** in 0.7.3. It consolidates three independent mechanisms that keep Ava alive:
+
+| Setting | What it does | Default |
+|---------|-------------|---------|
+| **Auto Restart** | After device reboot or app update, launch Ava and start the voice service automatically | On |
+| **Crash recovery** | If the app process dies unexpectedly (native crash, GPU crash, OOM kill), Ava relaunches itself — Android 10+ needs Display over other apps permission | On |
+| **Keep CPU awake when screen is off** | Holds a partial wake lock so the CPU does not enter deep sleep while the screen is off — keeps the HA WebSocket heartbeat and Wi-Fi alive on battery tablets | On |
+
+Path: **Settings → Service features → Keep Running**
+
+**How crash recovery works:** A sticky background service and a heartbeat alarm are both registered with the OS in advance. If the process dies below anything Java can catch (native signal, WebView GPU crash), Android restarts the sticky service and the alarm recreates the process. A 2-minute throttle prevents startup crash loops. Ava only self-heals if it was in the foreground when it died — background deaths are left to the system.
+
+**How auto-restart works:** Without root, Ava relies on the system boot broadcast. With Shizuku, it can bypass OEM battery restrictions. With root (Magisk), it also writes a boot script that starts Ava immediately after reboot — before the system even finishes booting.
+
+> **Tip:** If Ava disappears after a device reboot on a white-label tablet, the OEM likely killed the boot broadcast. Enable Ava Accessibility as a fallback, or use Shizuku/root for the boot script path.
 
 ---
 
@@ -78,6 +98,7 @@ This page collects common questions and solutions for using Ava.
 4. Increase wake word sensitivity
 5. Enable noise suppression
 6. Try other wake words
+7. Try OpenWakeWord — its shared embedding + consecutive-hit gate is more robust to noise. microWakeWord remains the lightweight always-on default.
 
 ### Wake word doesn't work during music playback
 

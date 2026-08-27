@@ -74,6 +74,8 @@ On first launch, Ava will request these permissions:
 3. Port defaults to 6053
 4. Click Submit
 
+> **Custom HA port (0.6.3):** Ava no longer assumes Home Assistant always uses port 8123. It learns the active port from addresses reported by Home Assistant, adding compatibility with randomized and custom ports introduced in recent HA betas. Legacy devices that do not provide updated port information continue to use 8123 as a fallback.
+
 ---
 
 ## Step 3: Configure Voice Assistant
@@ -92,7 +94,7 @@ On first launch, Ava will request these permissions:
 1. Go to **Settings** -> **Voice Config**
 2. Confirm status shows "Connected"
 3. Select your preferred wake word
-4. Choose wake word engine (microWakeWord or vsWakeWord)
+4. Choose wake word engine (microWakeWord or OpenWakeWord)
 
 ---
 
@@ -119,6 +121,16 @@ For features like screen control, display resolution, and intent execution, set 
 4. Tap **Authorize**
 
 See [Permissions](Permissions) for detailed guide.
+
+### Core Service Startup Controls (0.6.4)
+
+The **Start Core Service on App Open** option is designed for panels where Ava may be opened manually, by a launcher, or by another automation while its voice service is not yet running. When enabled, Ava displays a full-screen circular countdown and starts the core service when it reaches zero.
+
+- Delay adjustable from 3 to 30 seconds (default 7 seconds)
+- Allows the Android system and device hardware time to settle before microphone, Bluetooth, and HA components start
+- Off by default, separate from Auto Restart
+
+Path: **Ava Settings → Device Services → Auto Restart → Start Core Service on App Open**
 
 ---
 

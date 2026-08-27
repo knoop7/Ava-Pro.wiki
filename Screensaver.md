@@ -4,11 +4,11 @@ The screensaver system displays beautiful content when your device is idle, whil
 
 > The screensaver layers on top of the [Home Launcher](Home-Launcher) desktop. When the device wakes from idle, it returns to the launcher workspace.
 
-> **0.6.2** turned Simple Clock into a smart display centerpiece: up to three live Home Assistant status slots, automatic Pixel Shift to fight burn-in, and disk-cached network wallpapers.
+> **0.6.2** turned Simple Clock into a smart display centerpiece: up to three live Home Assistant status slots, automatic Pixel Shift to fight burn-in, and disk-cached network wallpapers. **0.7.3** improved Pixel Shift with smoother sub-pixel movement and added CPU throttling during screensaver idle to reduce heat on always-on wall panels.
 
 > **0.6.3** adds **Smart AOD**: an idle dark mask that dims the Web screensaver, Simple Clock, or Quick Entity panel to reduce burn-in and power use. Any touch or voice interaction fades the mask back to full brightness and restarts the timer.
 
-> **0.6.4** rebuilds the Xiaomi-style screensaver as **Dawn · Magazine Screensaver**: rotating artwork with time, date, a short quote, and up to four live Home Assistant status capsules, plus a weather forecast strip.
+> **0.6.4** rebuilds the Xiaomi-style screensaver as **Dawn · Magazine Screensaver**: rotating artwork with time, date, a short quote, and up to four live Home Assistant status capsules, plus a weather forecast strip. **0.6.5** made the Web screensaver a truly resident page with Pixel Shift improvements. **0.6.9** added screensaver timeout=0 (dashboard stays visible, HA can still open screensaver on demand), bidirectional screensaver switch sync, and camera view on the screensaver layer.
 
 ---
 
@@ -164,6 +164,19 @@ Simple Clock can now replace its date row with up to three live Home Assistant e
 
 To protect long-running wall panels from burn-in, Ava slightly moves the complete clock, weather, and entity-status layer every 45 seconds. The shift is subtle — enough to change which pixels are on, but not enough to distract.
 
+### Portrait Layouts (0.7.3)
+
+Simple Clock now has independent portrait layouts for narrow screens:
+
+| Layout | Description |
+|--------|-------------|
+| **Simple portrait** | Single-line time display — works on all screen sizes |
+| **Portrait magazine** | Hour and minute stacked vertically — magazine-style layout for tall displays |
+
+Time, date, AM/PM, and weather redistribute for narrow screens without changing the landscape design. The portrait style only affects portrait orientation — landscape is unchanged.
+
+Path: **Ava Settings → Interaction → Information & Scenes → Simple Clock → Appearance & Status → Portrait style**
+
 ---
 
 ## Smart AOD (0.6.3)
@@ -191,9 +204,59 @@ To protect long-running wall panels from burn-in, Ava slightly moves the complet
 
 > Smart AOD works together with **Pixel Shift** and **Turn off in dark**. For the best burn-in protection, enable all three on panels that stay on 24/7.
 
+### Smart CPU Throttle (0.6.3)
+
+Rooted devices can optionally use **Smart CPU Throttle** while the display is dimmed by Smart AOD, reducing CPU usage during idle. Normal performance restores immediately when activity resumes.
+
+Path: **Ava Settings → Power User → Smart CPU Throttle**
+
+### Web Screensaver Dimming (0.6.3)
+
+Web Screensaver dimming is configured separately from Smart AOD. Discrete entity changes, such as a light or door changing state, can wake the display, while continuously updating sensors will not repeatedly disturb it.
+
+---
+
+## Screensaver Timeout = 0 (0.6.9)
+
+The screensaver timeout can now be set to **0**. The dashboard then remains visible during ordinary idle time, while Home Assistant can still open the screensaver when needed. To restore an automatic screensaver later, simply choose a normal waiting time again.
+
+This is useful for doorbell camera scenarios: when motion is detected at the door at night, Home Assistant can display the camera on the screensaver layer. Closing it returns to the dashboard exactly where it was.
+
+Path: **Ava Settings -> Screensaver -> Timeout** (set to 0)
+
+---
+
+## Bidirectional Screensaver Switch (0.6.9)
+
+With the two-way screensaver switch enabled, the panel and Home Assistant show the same state.
+
+- Dismissing the screensaver on the panel turns the HA switch off
+- Opening or closing it from HA updates the panel immediately
+
+The screensaver idle timeout is also exposed to Home Assistant as a **number entity**, allowing remote control of the wait time.
+
+---
+
+## Camera View on Screensaver Layer (0.6.9)
+
+Home Assistant can display a camera feed on the screensaver layer. When motion is detected at the door at night, the camera appears on top of the dashboard. Closing the camera view returns to the dashboard exactly where it was.
+
+This works together with the timeout=0 setting: the dashboard stays visible by default, and the camera screensaver is triggered only when needed.
+
 ---
 
 ## Screensaver Controls
+
+### Idle CPU Throttling (0.7.3)
+
+When the screensaver is active and nothing is animating, Ava reduces background CPU activity to minimize heat on always-on wall panels. This is especially important for devices mounted in enclosed spaces or running 24/7 without active cooling.
+
+- Throttling engages only when the screensaver is fully idle (no active animation, no camera view)
+- Any wake event — touch, wake word, announcement, timer — immediately restores full performance
+- Does not affect Bluetooth scanning, presence detection, or voice satellite operation
+- Most visible on older devices that tend to run warm after hours of idle display
+
+No configuration needed — throttling is automatic.
 
 ### Timeout
 
@@ -321,7 +384,7 @@ Pause the screensaver when another app is in foreground. This prevents the scree
 | Screensaver URL | Screensaver | Custom web screensaver address | Empty |
 | Show Screensaver URL | Screensaver | Show URL entity in HA | Off |
 | Show in HA | Screensaver | Show screensaver control in HA | Off |
-| Timeout | Screensaver | How long before screensaver shows | 30s |
+| Timeout | Screensaver | How long before screensaver shows (0 = dashboard stays visible, HA can still trigger screensaver) | 30s |
 | Turn off in dark | Screensaver | Auto screen off in dark | Off |
 | Background Pause | Screensaver | Pause when another app is foreground | Off |
 | Proximity Wake | Screensaver | Auto wake when approached | Off |

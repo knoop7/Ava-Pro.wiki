@@ -86,6 +86,17 @@ The desktop can be locked against edits while still allowing a long press to reo
 
 The Mini launcher keeps its four-button layout within compact square displays around 480x480 instead of allowing controls to overflow the screen. Near-square screens (width/height difference under 50dp, shortest side ≤ 500dp) now use fixed, tighter icon size, label size, and padding instead of the tablet scaling curve.
 
+### App Drawer Improvements (0.7.3)
+
+The Minimal Launcher app drawer gains:
+
+- **Alphabetic sections** — apps are grouped by first letter for faster browsing
+- **Fast scrolling** — drag the scroll bar to jump quickly through long app lists
+- **Edge fades** — top and bottom edges fade smoothly instead of hard-cutting
+- **Icon-pack loading fixes** — icon packs apply more reliably across the drawer
+- **Widget drag-and-drop fixes** — widgets no longer crash the drawer when dragged
+- **Floating app window tag** — tag an app with the window icon to open it in a floating window (see [Floating Windows](Floating-Windows#floating-app-window-073))
+
 ---
 
 ## Ava-Native Widget: Title & Description
