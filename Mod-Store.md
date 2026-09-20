@@ -169,6 +169,13 @@ This is expected. After enable, disable, or update, the voice service restarts a
 ### Can I write my own mod?
 Yes. See [Mod Development](Mod-Store-Development) for the complete developer guide. Source code, build scripts, and examples are at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods).
 
+### Can a mod take the wake instead of Home Assistant?
+Yes, on Ava builds that include the conversation-engine seat (after 0.7.6). Set `"conversation_engine": true` and implement `onWakeOffered`. The hook runs **after** Chorus Wake chooses this device and **before** HA `VoiceAssistantStart`. Return `true` to skip HA, then `releaseWake(token)` when finished **or** when your engine fails. Return `false` to keep stock HA voice mode.
+
+`wake_detected` cannot do this — it is notification-only and fires before arbitration. Do not use `ACTION_STOP` / mute as a claim.
+
+Worked ZIP sample (claim switch default off): [conversation-engine-claim](https://github.com/knoop7/ava-mods/tree/main/examples/features/conversation-engine-claim). Full tutorial: [Conversation Engine API](Mod-Store-Development#conversation-engine-api).
+
 ---
 
 *Back to [Home](Home)*

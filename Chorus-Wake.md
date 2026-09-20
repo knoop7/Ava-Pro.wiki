@@ -76,6 +76,23 @@ Chorus normalizes naming differences between microWakeWord and OpenWakeWord by s
 
 ---
 
+## Conversation engine after a win
+
+After this device wins, Ava can offer the seat to an opt-in ZIP mod **before** Home Assistant starts. That is a separate API from Chorus itself — Chorus still decides who answers; the mod only decides whether **this** winner runs HA or a custom engine.
+
+| After a local win | What happens |
+|-------------------|--------------|
+| No `conversation_engine` mod | HA pipeline starts as usual |
+| Mod returns `false` | Same — HA starts (fail-closed) |
+| Mod returns `true` | HA `VoiceAssistantStart` is skipped. Wake capture is already paused. Chorus heartbeat keeps losers dimmed until the mod `releaseWake`s or the host revokes |
+| Late louder peer / lost re-arbitration | Host revokes the mod (`revoked_chorus`) and does **not** send `AVA_WAKE_END` (the real winner is still in the turn) |
+
+`wake_detected` is **not** this offer. It fires before the collect window and cannot claim or cancel HA.
+
+Full contract, extras, revoke reasons, reflection helper, and a worked ZIP sample: [Conversation Engine API](Mod-Store-Development#conversation-engine-api).
+
+---
+
 ## Yield Glow
 
 When a device yields, it shows a subtle glow effect (ChorusYieldGlowView) so you can see it heard you but deferred to another device. The glow fades smoothly — no jarring visual transition.
