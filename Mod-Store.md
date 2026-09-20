@@ -133,7 +133,7 @@ See [Mod Development](Mod-Store-Development) for full broadcast reference.
 | Topic | Description |
 |-------|-------------|
 | [Mod Catalog](Mod-Store-Catalog) | All available mods with detailed descriptions, configurations, and use cases |
-| [Mod Development](Mod-Store-Development) | Complete developer guide — manifest spec, entity types, manager API, voice pipeline, device hooks, build, publishing |
+| [Mod Development](Mod-Store-Development) | Complete developer guide — manifest spec, entity types, manager API, voice pipeline, conversation engine, device hooks, build, publishing |
 
 ---
 

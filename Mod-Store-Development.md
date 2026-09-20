@@ -46,6 +46,7 @@ ava-mods/
 | `libs` | array | No | JAR/SO files to load (e.g. `["libs/mydevice.jar"]`) |
 | `manager` | string | No | Manager class fully-qualified name |
 | `voice_pipeline` | boolean | No | Opt-in to voice pipeline events (default: `false`) |
+| `conversation_engine` | boolean | No | Opt-in to claim a wake after chorus arbitration and before the HA pipeline starts (default: `false`) |
 | `overlay_z_order` | boolean | No | Opt-in to overlay z-order hook for global tint overlays (default: `false`) |
 | `overlay_below_voice` | boolean | No | Opt-in to media-style overlay above dashboard but below voice/notification layers (default: `false`) |
 | `playback_reference` | boolean | No | Opt-in to playback-reference hooks for software AEC (default: `false`) |
@@ -86,6 +87,7 @@ ava-mods/
   "libs": ["libs/mydevice.jar"],
   "manager": "com.mydevice.DeviceManager",
   "voice_pipeline": true,
+  "conversation_engine": false,
   "permissions": ["camera", "android.permission.READ_LOGS"],
   "entities": [
     {
@@ -575,7 +577,8 @@ public class EchoDotLedManager {
 
 | Event | Extras | Description |
 |-------|--------|-------------|
-| `wake_detected` | `wake_word`, `wake_word_id`, `wake_confidence`, `synthetic_wake` | Wake word triggered |
+| `wake_detected` | `wake_word`, `wake_word_id`, `wake_confidence`, `synthetic_wake` | Notification only. Fired after local gates and **before** chorus arbitration. Cannot claim or cancel the HA pipeline. |
+| `wake_claimed` | `wake_word`, `wake_word_id`, `wake_confidence`, `synthetic_wake`, `token` | A conversation-engine mod claimed this wake; HA will not start |
 | `listening_started` | `accent_color` | Recording started |
 | `stt_vad_start` | — | VAD detected speech start |
 | `stt_vad_end` | — | VAD detected speech end |
@@ -603,6 +606,105 @@ Other installed apps can receive voice pipeline events via broadcast without a m
 ```
 
 Intent extras: `event` (string) plus event-specific keys. Ava checks for external receivers via `PackageManager.queryBroadcastReceivers` — if none found, no broadcast is sent.
+
+---
+
+## Conversation Engine API
+
+Opt-in seat for a process-internal conversation engine (for example an optional full-duplex WebRTC path) that must **claim a wake after multi-device chorus arbitration and before Home Assistant `VoiceAssistantStart`**. This is not the Voice Pipeline notification API. `wake_detected` stays fire-and-forget and still fires before arbitration. Broadcast / SDK receivers cannot claim.
+
+**Zero cost when unused.** No ClassLoader load until an enabled mod sets the flag.
+
+### Opt-in (both required)
+
+1. Set `"conversation_engine": true` in manifest.json
+2. Manager implements `boolean onWakeOffered(Context, Bundle)`
+
+Optional: `void onWakeRevoked(Context, Bundle)`
+Optional: `boolean onWakeOffered(Context, Bundle, ConversationEngineHost)` — same claim, with a typed host handle
+
+Only the first enabled conversation-engine mod is bound.
+
+### When the hook runs
+
+```
+local gates (sample / voiceprint)
+  → wake_detected          (notification only, async)
+  → 180 ms chorus collect
+      lose → no offer, HA does not start
+      win  → host pauses capture, then onWakeOffered (sync)
+               true  → HA pipeline skipped; mod owns the mic
+               false / throw / missing method → HA starts (fail-closed)
+```
+
+Return immediately. Do not block the voice coroutine. Open `AudioRecord` after returning `true` (the host has already yielded capture), or open it inside `onWakeOffered` after the host paused — the pause happens before the callback.
+
+### Manifest
+
+```json
+{
+  "id": "webrtc-conversation",
+  "name": "WebRTC Conversation",
+  "conversation_engine": true,
+  "voice_pipeline": true,
+  "manager": "com.example.WebrtcEngineManager",
+  "libs": ["libs/webrtc-conversation.jar"],
+  "permissions": ["android.permission.RECORD_AUDIO"]
+}
+```
+
+`voice_pipeline` is optional. Use it if the same mod also wants LED / duck events. Claiming still requires `conversation_engine`.
+
+### Java manager
+
+```java
+public class WebrtcEngineManager {
+    private static WebrtcEngineManager instance;
+
+    public static WebrtcEngineManager getInstance(Context context) {
+        if (instance == null) instance = new WebrtcEngineManager();
+        return instance;
+    }
+
+    public boolean onWakeOffered(Context context, Bundle extras) {
+        final String token = extras.getString("token");
+        // extras: wake_word, wake_word_id, wake_confidence, synthetic_wake, lease_ms
+        // Return true only if this mod will run the turn. Open AudioRecord after
+        // returning (host capture is already paused). Always give the seat back:
+        //   ModConversationEngine.releaseWake(token);   // finish or failure
+        //   ModConversationEngine.renewWake(token);     // optional, +10 minutes
+        return true;
+    }
+
+    public void onWakeRevoked(Context context, Bundle extras) {
+        // reason: timeout | revoked_chorus | revoked_stop | superseded | host_teardown
+        // Stop recording. Do not call releaseWake for a stale token.
+    }
+}
+```
+
+Worked sample in [ava-mods](https://github.com/knoop7/ava-mods): [`examples/features/conversation-engine-claim`](https://github.com/knoop7/ava-mods/tree/main/examples/features/conversation-engine-claim). It claims only when **Claim winning wakes** is on (default off, HA unchanged), opens `AudioRecord`, and calls `releaseWake` on both the success path and the recorder-failure path.
+
+### Host API
+
+Mods compile against the Ava APK or call by reflection (`com.example.ava.mods.ModConversationEngine`):
+
+| Method | Effect |
+|--------|--------|
+| `releaseWake(token)` | Return the seat. Host unpauses wake capture, announces chorus end, emits `session_ended`. |
+| `renewWake(token)` | Extend the 10-minute lease from now. Stale / expired token is a no-op. |
+| `isWakeCurrent(token)` | Whether this token still owns the seat. |
+
+`ConversationEngineHost` exposes the same three methods for the current token.
+
+### Ownership rules
+
+- Fail-closed: anything but an immediate `true` lets the normal HA pipeline start.
+- One claimant. A later won wake supersedes the previous token (`reason=superseded`).
+- Chorus stay-alive continues while the seat is held. A late louder peer (`revoked_chorus`) or a lost re-arbitration takes the seat back.
+- `ACTION_STOP`, FAB 闭嘴, and satellite teardown revoke the seat (`revoked_stop` / `host_teardown`).
+- Lease is 10 minutes. If the mod never releases, the host times out, notifies `onWakeRevoked`, and restores the mic.
+- No broadcast claim path. External APKs cannot veto a wake.
 
 ---
 

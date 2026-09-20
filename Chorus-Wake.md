@@ -66,7 +66,7 @@ Chorus normalizes naming differences between microWakeWord and OpenWakeWord by s
 |-------|----------|
 | Local wake detected | Broadcast `AVA_WAKE` claim, start collect window |
 | Collect window ends | Compare scores; win or yield |
-| Win | Open assistant; on finish, broadcast `AVA_WAKE_END` |
+| Win | Open assistant; on finish, broadcast `AVA_WAKE_END`. An opt-in conversation-engine mod may claim this seat after the win and before Home Assistant starts — see [Mod Development](Mod-Store-Development#conversation-engine-api). |
 | Yield | Fade glow; wait for `AVA_WAKE_END` from winner |
 | `AVA_WAKE_END` received | Un-yield; return to normal wake detection |
 | Session timeout | Peer session expires; un-yield regardless |
