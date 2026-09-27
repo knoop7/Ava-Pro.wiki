@@ -85,7 +85,7 @@ A new tablet can inherit an existing house. Wake can learn the room. A button ca
 
 One app, a complete spoken assistant — plus a pad so the glass stays clean.
 
-- **[LLM language engine](Voice-Control/LLM-Language-Engine)** — Local or OpenAI-compatible understanding with a receipt ledger
+- **[LLM language engine](Voice-Control/LLM-Language-Engine)** — Local or OpenAI-compatible understanding; each step reports whether it actually finished
 - **[Touch Pad](Touch-Pad)** — Pointer overlay, five recorded automations, no root
 - **[Overlay escape](Floating-Windows#overlay-escape-notification)** — One shade row per trapping fullscreen layer
 - **[Conversation engine seat](Mod-Store-Development#conversation-engine-api)** — Opt-in ZIP claim after Chorus, before HA (builds after 0.7.6)

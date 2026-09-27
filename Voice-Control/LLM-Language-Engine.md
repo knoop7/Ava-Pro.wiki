@@ -14,7 +14,7 @@ A small local model that runs with the network unplugged is enough. A cheap clou
 
 Easy path: a free key from [build.nvidia.com](https://build.nvidia.com), endpoint `https://integrate.api.nvidia.com/v1`, OpenAI-compatible.
 
-Five endpoint slots. With the fallback chain on, two transport failures on the current slot move the **same ledger** to the next configured endpoint. Completed actions never run twice.
+Five endpoint slots. With the fallback chain on, two transport failures on the current slot move the same unfinished task to the next endpoint. Completed actions never run twice.
 
 ---
 
@@ -47,11 +47,11 @@ Moves that need no pieces still play: “what’s the date”, “tell me a joke
 
 The model saying “it’s off” is not enough. Each call has a status the model may speak to: observed, sent, queued, applied, unknown. **“Sent” never becomes “done.”**
 
-Writes go into a ledger. The same command again returns the earlier record instead of re-running. A call that fails twice is blocked on the third try so the model says what is missing.
+Writes are remembered. The same command again returns the earlier result instead of re-running. A call that fails twice is blocked on the third try so the model says what is missing.
 
-Unknown HA services are read one section at a time from the guide, not the whole manual stuffed into the prompt.
+Unknown HA services are read one section at a time, not the whole manual at once.
 
-Long jobs get a ten-minute budget. When a slice fills, Ava continues from the ledger and checkpoint, up to eight slices — no need to say “continue” again.
+A long job can keep going after a pause — no need to say “continue” again.
 
 The draft in the model’s head stays **inside the turn**. What gets spoken is only the sentence meant to be heard (0.7.7).
 

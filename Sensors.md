@@ -467,14 +467,7 @@ If a device lacks a sensor, the corresponding entity will not be created in Home
 
 A wall-mounted tablet sits on the wall, screen on. Does it know someone is present? A PIR in the next room, a face that fails in low light — one sensor is always caught between false triggers and misses.
 
-Six observation sources fuse into a single occupancy probability **on this device**: face, frame motion, touch, vibration, proximity, voiceprint.
-
-Fusion is not a vote. Four layers stack:
-
-1. **Bayes** — each signal has its own weight of evidence (a face is near-certain; a faint desk vibration is a weak hint)
-2. **Hive inertia** — a sitting person is not marked gone; a brief walk-through fades fast
-3. **Causal hysteresis** — the state does not flicker around the threshold
-4. **House prior** — rides the existing LAN identity beacon, so when another room just saw someone, this room believes its first weak signals sooner
+Six signals on this device feed one occupancy reading: face, frame motion, touch, vibration, proximity, and voiceprint. A clear face counts more than a faint vibration. Someone sitting still is not marked gone; a brief walk-through fades. The state does not flicker. If another room just saw someone, this room trusts a weak first signal sooner.
 
 Path: **Ava Settings → Advanced → Experimental**
 

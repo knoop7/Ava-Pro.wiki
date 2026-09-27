@@ -322,7 +322,7 @@ Ava provides clear visual feedback during wake and conversation:
 - Android 13+: RuntimeShader with distorted halo + star particles
 - Android 7: Soft circular diffusion
 - Compatibility paths for other versions
-- **0.7.7:** a software-rendered window no longer draws `RuntimeShader` (that crashed the main thread on some devices, [#230](https://github.com/knoop7/Ava-Pro/issues/230)). A software canvas uses a plain ripple.
+- **0.7.7:** on devices that draw the wake ripple in software, Ava uses a plain ripple so the animation cannot take down the UI ([#230](https://github.com/knoop7/Ava-Pro/issues/230)).
 
 **Conversation (when Floating Subtitle is disabled):**
 - Full-screen edge glow that changes with state:

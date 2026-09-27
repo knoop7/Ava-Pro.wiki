@@ -744,7 +744,7 @@ The Gecko pack can be uninstalled and kept as an escape pod. The same compatibil
 
 **0.7.6:** Meta Portal reported Chrome 131 as Chrome 14 and the legacy transpiler wrecked Lovelace ([#217](https://github.com/knoop7/Ava-Pro/issues/217)). Ava now reads the User-Agent; the transpiler can be turned off in browser settings. Picking Gecko on older devices has a host recovery ladder for Android 5–16 ([#216](https://github.com/knoop7/Ava-Pro/issues/216)).
 
-**0.7.7:** opening Browser Display on Android 5.1.1 no longer calls `getRootWindowInsets` ([#219](https://github.com/knoop7/Ava-Pro/issues/219)).
+**0.7.7:** opening Browser Display no longer crashes on Android 5.1.1 ([#219](https://github.com/knoop7/Ava-Pro/issues/219)).
 
 If the Gecko child process will not show the dashboard, punch it from ADB — see [ADB Commands](ADB-Commands#show-browser-manual-handoff-test).
 

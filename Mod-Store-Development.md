@@ -498,7 +498,7 @@ Mods with a `manager` class can optionally expose device-level hooks consumed by
 |--------|-----------|-------------|
 | `isSupported` | `()` or `(Context)` → `boolean` | Whether this mod applies to the current device |
 | `getMinBrightness` | `()` or `(Context)` → `int` | Lowest on-brightness. When present, HA brightness 0 means screen off |
-| `setScreenPower` | `(Context, boolean screenOn)` → `boolean` | HA screen switch after Ava's shell fails. Off may `lockNow()`. On should return false |
+| `setScreenPower` | `(Context, boolean screenOn)` → `boolean` | HA screen switch after Ava's own path fails. Off may lock the device. On should return false |
 | `isLowEndBleChip` | `()` or `(Context)` → `boolean` | Flag for BLE tuning on low-end chips |
 | `grantOverlayPermissionIfNeeded` | `()` or `(Context)` → `boolean` | Root-based overlay permission grant |
 | `onKeyDown` | `(Context, int keyCode, KeyEvent)` → `boolean` | Intercept physical key presses |

@@ -34,7 +34,7 @@ Compatible with Android 5-16.
 
 | Topic | Description |
 |-------|-------------|
-| [LLM Language Engine](LLM-Language-Engine) | Ava’s own text-to-understanding (0.7.6+): local or OpenAI-compatible, receipt ledger, clock times, house questions |
+| [LLM Language Engine](LLM-Language-Engine) | Ava’s own text-to-understanding (0.7.6+): local or OpenAI-compatible, clock times, house questions |
 | [LLM Integration](LLM-Integration) | Claw Assistant on Home Assistant — multi-turn tool calls, Ava device detection, voice intent map, ADB runbook |
 | [Wake Word Engines](Wake-Word-Engines) | Dual engines: microWakeWord (uint8 TFLite) and OpenWakeWord (native C++ streaming, shared 96-dim embedding) — architecture, switching, visual feedback, stop words |
 | [Custom Wake Words](Custom-Wake-Words) | Import custom wake word models via in-app library or APK injection — microWakeWord and OpenWakeWord formats |
