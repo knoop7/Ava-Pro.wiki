@@ -62,6 +62,12 @@ After Ava wakes, recognition and response text now appears like a restrained cap
 
 The voice orb can show happy eyes for good news and different expressions for an apology or an important warning. During a long answer, the expression can change as the captions move to the next page. The eyes change during a blink while the orb color stays steady. The text is evaluated directly on the device.
 
+### Captions on a small screen (0.7.7)
+
+Dynamic captions use a larger size on small screens, with space between the orb and the words. Button-mode replies do not flash a black floor under the caption; the full-screen gradient stays off until the wake orb needs it (0.7.5).
+
+The round microphone stays where it is when a notification scene is already above it, or when an app has already shrunk to a floating window.
+
 ---
 
 ## Dream Clock
@@ -273,7 +279,19 @@ On Android 7–9, where virtual displays are unavailable, Ava falls back to the 
 |-------------|--------|
 | Permission | Shizuku (ADB mode) or Root |
 | Android version | 7.0+ (best on 12L+) |
-| Fallback | When requirements are not met, apps open fullscreen automatically — never blocks |
+| Fallback | When requirements are not met, or the mirror cannot start, apps open fullscreen or the system window — never blocks |
+
+Position and size survive rotation (0.7.3). A three-finger pinch on the [touch pad](Touch-Pad) resizes the window (0.7.6).
+
+### Layers follow Ava (0.7.7)
+
+Floating layers use **Ava’s** orientation, not the portrait or landscape of whatever is behind them. When several layers stack, Back stays on the **top** layer. Dream Clock sits above the browser.
+
+A cold start no longer hides overlay Back when weather binds after Dream Clock (0.7.5).
+
+Settings chrome waits about **10 seconds** after the last touch before it folds away (0.7.5).
+
+---
 
 ### Setup
 

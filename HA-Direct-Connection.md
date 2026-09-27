@@ -14,7 +14,7 @@ Home Assistant ─── subscribe_entities (WebSocket) ───→ Ava (live s
          └── ESPHome satellite protocol ───→ Ava (fallback)
 ```
 
-**Dual-source arbitration:** Ava's `HaStateArbiter` receives state from both sources:
+**Two sources:** Ava takes state from both paths:
 - **WebSocket** (Live State) — primary, lower latency
 - **ESPHome** — fallback when WebSocket is unavailable
 
@@ -28,7 +28,7 @@ Ava tracks which entities are currently visible (on-screen dashboard, floating w
 
 This prevents flooding the WebSocket with state updates for hundreds of entities that are not currently displayed.
 
-**Snapshot replay:** When the subscription is established or re-established, HA sends a full snapshot of all subscribed entities' current state. Ava replays this snapshot to update all visible entities at once.
+**Snapshot replay:** When the subscription is established or re-established, HA sends a full snapshot of all subscribed entities' current state. Ava replays this snapshot to update all visible entities at once. Changing which entities are watched also replays a full snapshot, so a newly added entity is not left stale after reconnect (0.7.3).
 
 ---
 

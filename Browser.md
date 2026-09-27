@@ -750,6 +750,26 @@ If the Gecko child process will not show the dashboard, punch it from ADB — se
 
 Path: **Ava Settings → Display & Browser → Browser settings**
 
+### Sidebar zoom and the web console (0.7.4)
+
+The browser sidebar has a page-zoom control: tap to expand the slider in place. It stays in step with the Home Assistant scale entity, and collapses when idle. New installs turn sidebar tools on by default. Tampermonkey stays off until you enable it.
+
+The web console input has an expand control so a long script can be written fullscreen before send.
+
+### When Health Steward is off (0.7.4)
+
+Turning Browser Health Steward off does not leave a heavy dashboard to crash in a loop. If the page is using too much memory, Ava still refreshes it at a quiet moment.
+
+**0.7.6:** dashboards with many entities get a tighter subscription — only what the current page needs. Pressure and frame rate are visible on the health page.
+
+### Shade, sidebar, and reload (0.7.6–0.7.7)
+
+The browser’s row in the notification shade, the sidebar, and the display switch in Home Assistant are the **same** visibility: hidden means hidden. **Exit** closes it. **Reload** tears the page down and brings it back, so it does not stay stuck halfway.
+
+Pull to refresh lives inside the page, inset the same way as the direction keys.
+
+If Back is covered, use [Overlay escape](Floating-Windows#overlay-escape-notification).
+
 ---
 
 ## FAQ
@@ -795,6 +815,7 @@ Path: **Ava Settings → Display & Browser → Browser settings**
 2. Check network connection
 3. Ensure overlay permission is granted for the engine pack
 4. Try again later if download fails
+5. If the ROM rewrites the pack and the file check fails, Ava confirms the install by version instead of refusing (0.7.4)
 
 ---
 

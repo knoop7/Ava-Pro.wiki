@@ -179,6 +179,18 @@ The preset applies the next time you turn on video during a call — it does not
 
 Path: **Settings → Interaction → Voice Messages & Calls → Video call quality**
 
+### After a restart (0.7.3)
+
+Incoming rings and accepts are no longer dropped after a service restart or a permission change. A mismatched hang-up against an old call is ignored, so two devices do not get stuck after a rapid hang-up and redial. An auto-answered call dismisses the screensaver and shows the call UI.
+
+If the system briefly takes away “display over other apps”, receive and similar switches are **not** turned off for good. When the permission comes back, they are still on (0.7.4).
+
+### This page’s Back (0.7.7)
+
+The voice-message page keeps its own back control. It does not borrow Back from another overlay.
+
+The language engine can place a call or a message by name (“call the kitchen”, “tell everyone dinner’s ready”). See [LLM language engine](Voice-Control/LLM-Language-Engine).
+
 ---
 
 ## Settings reference

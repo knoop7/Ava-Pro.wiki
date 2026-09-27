@@ -47,7 +47,7 @@ data:
 
 ### Pure-Black Overlay Fallback (0.7.3)
 
-On devices without Root or Shizuku, Ava cannot write system brightness directly. 0.7.3 adds a **pure-black low-brightness overlay fallback** — instead of changing the system brightness, Ava draws a translucent black overlay over the active window to dim the display. This changes only the active window's perceived brightness, never the system brightness setting.
+On devices without Root or Shizuku, Ava cannot write system brightness directly. 0.7.3 adds a **pure-black low-brightness overlay fallback** — instead of changing the system brightness, Ava draws a translucent black overlay over the active window to dim the display. This changes only the active window's perceived brightness, never the system brightness setting. The overlay no longer fights the window that is already in front (0.7.3 / 0.7.4).
 
 This means brightness control works on devices that previously had no option at all — no root, no Shizuku, just a working overlay.
 

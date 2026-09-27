@@ -83,6 +83,8 @@ Web screensaver can display any web content, such as weather, calendar, dashboar
 
 > **Tip:** To use Home Assistant as screensaver, first enable Browser Display, enter your HA URL in Remote Browser URL and login to sync cookies, then the screensaver can auto-login to HA dashboard.
 
+The web screensaver uses the same font size and dark-mode choice as the main browser (0.7.4).
+
 ### Show Screensaver URL in HA
 
 Enable **Show Screensaver URL** to expose the URL entity in Home Assistant.

@@ -74,6 +74,8 @@ Chorus normalizes naming differences between microWakeWord and OpenWakeWord by s
 
 **Rewake handoff:** If a new wake arrives while the current session is still active, the winner must not announce chorus end for the session that just started. The handoff is tracked to prevent premature end announcements.
 
+**Rapid collision (0.7.3):** several devices waking in the same moment no longer drops a yield. A device that should stay quiet stays quiet.
+
 ---
 
 ## Conversation engine after a win
@@ -95,7 +97,7 @@ Full contract, extras, revoke reasons, reflection helper, and a worked ZIP sampl
 
 ## Yield Glow
 
-When a device yields, it shows a subtle glow effect (ChorusYieldGlowView) so you can see it heard you but deferred to another device. The glow fades smoothly — no jarring visual transition.
+When a device yields, it shows a soft dim field with three breathing points in the active wake color, so you can see it heard you but deferred. The glow fades smoothly.
 
 ---
 

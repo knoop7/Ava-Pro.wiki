@@ -31,7 +31,7 @@ Most Bluetooth-to-Home-Assistant solutions require dedicated ESP32 nodes or USB 
 Detect if phones, wearables, and other Bluetooth devices are nearby. Ava scans for tracked devices at regular intervals and reports presence/absence to Home Assistant.
 
 - Track up to 5 devices by MAC address
-- RSSI threshold filtering (ignore weak signals)
+- RSSI threshold filtering (ignore weak signals). Marginal flicker no longer counts as present (0.7.3)
 - Configurable away delay (prevent flicker when device briefly goes out of range)
 - Bonded device support (automatically picks up system-paired devices)
 - Real-time presence state in HA

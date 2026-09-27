@@ -70,6 +70,8 @@ When a release is available, the disclosure sheet leads with **this** device: Up
 
 Path: **Ava Settings → Device service → Software update**
 
+Killing the app no longer brings the same update popup straight back (0.7.4). A release fetched earlier the same day is reused instead of downloaded again (0.7.3).
+
 ---
 
 ## Software Update Center (0.6.4)

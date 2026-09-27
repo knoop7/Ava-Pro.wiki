@@ -271,6 +271,8 @@ A turn is six steps. Settings follow that order: voice channel → wake → micr
 
 Path: **Ava Settings → Voice Config → Speech-to-text → STT listening engine → Finished speaking detection**
 
+On Android 5 and 6 the voice path can finish after text comes back (0.7.7). Night has its own quiet reply level, separate from daytime TTS (0.7.6). Any tool group in the language engine can be switched off on its own.
+
 ---
 
 ## Conversation engine mods

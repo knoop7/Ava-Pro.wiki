@@ -442,6 +442,20 @@ http://your-ha-ip:8123/music-assistant
 
 ---
 
+## Handshake and the timeline (0.7.5–0.7.6)
+
+Current Music Assistant uses an encrypted handshake. Older servers still say hello in the clear. Both paths remain. If the encrypted handshake fails, Ava falls back for about three minutes, then tries again.
+
+A finger seek and a seek from Music Assistant move the same timeline. A track change reseats the bar at the start. Artist and title clear after unpair.
+
+Auto-calibrate treats the speaker jack as zero delay: it removes the path in front of the output. The delay slider itself is unchanged.
+
+Cover, artist, and title update after a track change. Lyrics that do not fit the track length are skipped.
+
+Android 5.1.1 no longer crashes Sendspin in the background (0.7.6, [#212](https://github.com/knoop7/Ava-Pro/issues/212)).
+
+---
+
 ## FAQ
 
 ### Ava doesn't appear in Music Assistant?

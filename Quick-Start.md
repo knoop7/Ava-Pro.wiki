@@ -71,8 +71,10 @@ On first launch, Ava will request these permissions:
 
 1. In ESPHome integration, click **Configure**
 2. Enter Ava device's IP address
-3. Port defaults to 6053
+3. Use the port shown on Ava’s **Add this device** card. Since 0.7.3 that card shows the port the service actually bound, not a hardcoded 6053
 4. Click Submit
+
+Restarting the voice service no longer appends `_2` to the ESPHome node name (0.7.3). Home Assistant stops accumulating extra `voice_action` services. If two panels already share one identity, regenerate under **Device identity** — see [Clone](Backup#clone-075).
 
 > **Custom HA port (0.6.3):** Ava no longer assumes Home Assistant always uses port 8123. It learns the active port from addresses reported by Home Assistant, adding compatibility with randomized and custom ports introduced in recent HA betas. Legacy devices that do not provide updated port information continue to use 8123 as a fallback.
 

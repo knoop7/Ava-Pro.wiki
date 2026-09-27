@@ -63,6 +63,10 @@ Path: **Settings → Service features → Keep Running**
 
 > **Tip:** If Ava disappears after a device reboot on a white-label tablet, the OEM likely killed the boot broadcast. Enable Ava Accessibility as a fallback, or use Shizuku/root for the boot script path.
 
+The system prompt to ignore battery optimization appears **at most once** per device (0.7.4). A service restart will not ask again. You can still grant it from onboarding, the permission page, or service settings.
+
+If a settings file is damaged, Ava keeps a backup before restoring factory defaults. Home Assistant login and wake words are not wiped with no copy left (0.7.4).
+
 ---
 
 ## Voice Issues
@@ -114,6 +118,16 @@ Path: **Settings → Service features → Keep Running**
 ### STT ends while I am still talking
 
 Finished speaking detection (0.7.7) may be on **Aggressive** (0.25 s). Set **Relaxed** (1.25 s) under Voice Config → STT. The same item exists on this satellite in Home Assistant.
+
+### Voice dies on Android 5 or 6 as soon as text comes back
+
+Update to 0.7.7. Those old systems can finish the voice path; an earlier build stopped the moment recognized text arrived.
+
+### Settings chrome will not stay open
+
+It folds about 10 seconds after the last touch (0.7.5). Touch the screen again to bring it back. Landscape can use split view (list and detail) from **Advanced → Settings style**. The main list can show a bottom pull-handle on the same page (0.7.3).
+
+Device Controls puts restart/exit and crash records side by side (0.7.5).
 
 ### Two tablets stole the same Home Assistant device
 

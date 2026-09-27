@@ -64,6 +64,10 @@ Compatible with Android 5-16.
 | Smart Screensaver Exit | Screensaver → Behavior & wake | Scene above screensaver vs dismiss (0.7.7) | On |
 | Liquid Glass | App style | Sidebar and overlay glass (0.7.5) | On (50%) |
 | Overlay escape | (automatic) | Shade row per trapping fullscreen layer (0.7.6) | On |
+| Landscape split | Advanced → Settings style | List and detail side by side (0.7.3). New landscape installs default left index / right detail (0.7.5) | Off |
+| List pull-handle | Advanced → Settings style | Bottom handle on the main settings list (0.7.3) | — |
+| Device identity | Connection / device | Regenerate ESPHome name if two panels collided (0.7.6) | — |
+| Dream Clock lock | Screensaver → Dream Clock | Theme swipes fold away; timer stays (0.7.7) | Off |
 
 ---
 
