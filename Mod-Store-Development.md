@@ -620,7 +620,73 @@ This is **not** the Voice Pipeline notification API. `wake_detected` stays fire-
 
 **Zero cost when unused.** Ava does not load a ClassLoader, start a thread, or pause capture for this path unless an enabled mod sets the flag.
 
-Requires an Ava build that includes `ModConversationEngine` (the release after 0.7.6).
+Requires an Ava build that includes the conversation-engine seat (the release after 0.7.6). Stock 0.7.6 can load a ZIP and hear `wake_detected`, but it cannot claim the wake.
+
+### How to use it
+
+This is the answer to [discussion #225](https://github.com/knoop7/Ava-Pro/discussions/225): a ZIP mod claims the **winning** wake, skips Home Assistant, then gives the microphone back. An external APK or SDK cannot do this.
+
+**On the device**
+
+1. Install an Ava build that includes this seat (after 0.7.6).
+2. Import the mod ZIP: **Mod Store → Manage → Import**.
+3. Enable the mod. Grant the microphone if asked. The voice service restarts.
+4. Leave **Claim winning wakes** off until you want to test. Off means every wake still goes to Home Assistant.
+5. Turn **Claim winning wakes** on. The next wake that **this** device wins is offered to the mod.
+
+Chorus still decides which device answers. A device that loses never gets the offer, and it does not start Home Assistant.
+
+**In the ZIP**
+
+1. `manifest.json` has `"conversation_engine": true` and a `manager` class.
+2. That class implements `boolean onWakeOffered(Context, Bundle)`.
+3. Keep your own switch (the sample calls it `claim_wakes`, default **false**). If the switch is off, `onWakeOffered` returns `false` immediately.
+4. Optional: `void onWakeRevoked(Context, Bundle)` for when Ava takes the seat back.
+
+**What you return**
+
+| Return | What Ava does |
+|--------|----------------|
+| `false`, throw, or no method | Home Assistant starts. This is the safe default. |
+| `true` | Home Assistant `VoiceAssistantStart` is **not** sent. Wake capture is already stopped, so your engine may open the microphone. |
+
+Return `true` or `false` on the spot. Start WebRTC or `AudioRecord` on another thread, then return `true`. Do not wait for the network inside `onWakeOffered`.
+
+The token is `extras.getString("token")`. Hold it until the turn ends.
+
+**When you give the microphone back**
+
+Call `releaseWake(token)` in both cases:
+
+- the conversation finished
+- your engine failed to start or failed mid-turn
+
+Ava then resumes wake listening and tells the other Chorus devices the turn is over.
+
+Do **not** call `releaseWake` inside `onWakeRevoked`. That token is already dead. Stop your recorder and drop it. If the reason is `superseded`, a new `onWakeOffered` is coming with a new token.
+
+If the turn can last longer than 10 minutes, call `renewWake(token)` before the lease ends. Otherwise Ava revokes the seat and resumes listening.
+
+**What not to use**
+
+| Do not | Why |
+|--------|-----|
+| `wake_detected` | Notification only. It fires **before** Chorus picks a winner. |
+| `ACTION_STOP` or mute after that event | The Home Assistant pipeline may already be starting. A device that lost Chorus also saw the event. |
+| A second enabled conversation-engine mod | Only the first enabled one is asked. |
+
+**Try the sample before a real engine**
+
+`ava-mods/examples/features/conversation-engine-claim` is not WebRTC. It claims, records about 800 ms, then always calls `releaseWake`, including when the recorder fails. Replace that short recording with your engine and keep the same release rules.
+
+```bash
+cd examples/features/conversation-engine-claim
+chmod +x build.sh
+./build.sh
+zip -r conversation-engine-claim.zip manifest.json libs
+```
+
+Import that ZIP, enable it, turn **Claim winning wakes** on, and say the wake phrase. Home Assistant should stay quiet for that short turn, then wake listening should come back.
 
 ### What this solves
 

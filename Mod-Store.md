@@ -170,11 +170,14 @@ This is expected. After enable, disable, or update, the voice service restarts a
 Yes. See [Mod Development](Mod-Store-Development) for the complete developer guide. Source code, build scripts, and examples are at [https://github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods).
 
 ### Can a mod take the wake instead of Home Assistant?
-Yes, on Ava builds that include the conversation-engine seat (after 0.7.6). Set `"conversation_engine": true` and implement `onWakeOffered`. The hook runs **after** Chorus Wake chooses this device and **before** HA `VoiceAssistantStart`. Return `true` to skip HA, then `releaseWake(token)` when finished **or** when your engine fails. Return `false` to keep stock HA voice mode.
+Yes, on an Ava build **after 0.7.6**. Stock 0.7.6 cannot. `wake_detected` cannot either — it only notifies, and it fires before Chorus chooses a winner.
 
-`wake_detected` cannot do this — it is notification-only and fires before arbitration. Do not use `ACTION_STOP` / mute as a claim.
+1. Put `"conversation_engine": true` in the mod ZIP and implement `onWakeOffered`.
+2. Enable the mod. Keep **Claim winning wakes** off until you mean to test — off leaves Home Assistant voice mode unchanged.
+3. After this device **wins** Chorus, Ava calls `onWakeOffered`. Return `true` to skip Home Assistant. Return `false` to let Home Assistant start.
+4. When your engine finishes **or** fails, call `releaseWake(token)` so wake listening comes back. If Ava calls `onWakeRevoked`, stop your recorder and do not release — that token is already dead.
 
-Worked ZIP sample (claim switch default off): `ava-mods/examples/features/conversation-engine-claim`. Full tutorial: [Conversation Engine API](Mod-Store-Development#conversation-engine-api).
+Step-by-step, including the sample ZIP: [How to use it](Mod-Store-Development#how-to-use-it).
 
 ---
 
