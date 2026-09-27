@@ -28,6 +28,7 @@ Most Android apps that expose sensor data to Home Assistant rely on third-party 
 | Proximity Sensor | Object proximity detection with screen wake |
 | Screen Gestures | Drawn shape / digit / spatial gesture recognition |
 | Diagnostic Sensors | WiFi, IP, storage, memory, uptime, microphone volume |
+| Occupancy fusion (0.7.4) | On-device Bayesian occupancy from six observations |
 
 ---
 
@@ -459,6 +460,23 @@ If a device lacks a sensor, the corresponding entity will not be created in Home
 1. Reboot requires root access
 2. Check root status in Settings → Permissions
 3. Alternatively, use Shizuku for elevated permissions
+
+---
+
+## Bayesian occupancy fusion (0.7.4)
+
+A wall-mounted tablet sits on the wall, screen on. Does it know someone is present? A PIR in the next room, a face that fails in low light — one sensor is always caught between false triggers and misses.
+
+Six observation sources fuse into a single occupancy probability **on this device**: face, frame motion, touch, vibration, proximity, voiceprint.
+
+Fusion is not a vote. Four layers stack:
+
+1. **Bayes** — each signal has its own weight of evidence (a face is near-certain; a faint desk vibration is a weak hint)
+2. **Hive inertia** — a sitting person is not marked gone; a brief walk-through fades fast
+3. **Causal hysteresis** — the state does not flicker around the threshold
+4. **House prior** — rides the existing LAN identity beacon, so when another room just saw someone, this room believes its first weak signals sooner
+
+Path: **Ava Settings → Advanced → Experimental**
 
 ---
 

@@ -164,6 +164,16 @@ The stop word is now configurable in Voice Configuration:
 
 Path: **Settings → Voice Config → Stop word**
 
+### Stop-word echo handling (0.7.4)
+
+The assistant is reading the weather, you say “stop”, nothing happens — the machine’s own audio is bouncing from the speaker back into the microphone. 0.7.4 feeds the playback reference into the detector, learns per-band echo-path gains, subtracts the machine contribution, and classifies on the remaining human evidence.
+
+**0.7.5 patch:** loud TTS no longer trips Stop. A virtual pad is subtracted from the microphone during playback. Nothing extra is played from the speaker.
+
+**0.7.6:** a stray STOP can no longer pause the house at will.
+
+The default DSP also recognizes German “Stopp” spoken closer to “schtopp” or “shtop” without a separately trained stop word.
+
 ### Timer Ring and Stop-Word Interaction
 
 When a Home Assistant timer finishes, Ava enters timer-ringing mode:
@@ -269,6 +279,32 @@ Adjust sensitivity to control how easily the wake word triggers:
 
 **OpenWakeWord sensitivity range:** The slider is bounded by the model's calibration. For `ok_nabu` (manifest threshold 0.5), the slider ranges from 0.15 to 0.80. Above 0.80 the classifier no longer has headroom — ok_nabu measured 6/8 at 0.80, 5/8 at 0.87, 0/8 at 0.92. An out-of-reach strict request clamps down to the ceiling, never falls back to the manifest default.
 
+### Strict+ and Max (0.7.4)
+
+The engine’s own sensitivity has a ceiling — turning it up more does not get more accurate, it just stops hearing you. The Wake word 1 and Wake word 2 sliders are two zones: the left side is the same sensitivity as before; past the end, two extra confirmation steps begin.
+
+| Zone | Behavior |
+|------|----------|
+| **Sensitivity** | Same as before |
+| **Strict+** | After a wake is heard, Ava checks it once more. Fewer false wakes. Open is slightly slower; micro does not add wait. |
+| **Max** | Strictest check. Far away or spoken softly, the phrase may be missed. |
+
+Leave it alone for daily use. If the TV or a hallway passer-by keeps waking the tablet, try Strict+ first. Crossing a step ticks the vibrator; devices with no motor stay quiet.
+
+**0.7.6** names the same idea as a second gate: Strict+ lets an unsure clip through so family is never unheard; Extreme / Max refuses when unsure.
+
+Path: **Ava Settings → Voice Configuration → Wake word**
+
+### Wake learning (0.7.5)
+
+Passing the hallway or leaving the television on can wake a wall tablet. Wakes that become a conversation are kept as **positive** samples; no-text and immediately cancelled wakes count as **negative**. Samples stay on the device. Recordings are not uploaded.
+
+A newly trained verifier does not replace the factory one immediately. It is published only after cross-validation: at least 90% of genuine wakes retained, false-wake rejection not worse. Until there is enough evidence, the factory verifier remains. Open Wake Word and microWakeWord share this layer.
+
+The settings page shows learning state, with retrain and clear.
+
+Path: **Ava Settings → Voice configuration → Wake learning**
+
 ## Wake Sound
 
 Each wake word can have its own wake sound:
@@ -286,6 +322,7 @@ Ava provides clear visual feedback during wake and conversation:
 - Android 13+: RuntimeShader with distorted halo + star particles
 - Android 7: Soft circular diffusion
 - Compatibility paths for other versions
+- **0.7.7:** a software-rendered window no longer draws `RuntimeShader` (that crashed the main thread on some devices, [#230](https://github.com/knoop7/Ava-Pro/issues/230)). A software canvas uses a plain ripple.
 
 **Conversation (when Floating Subtitle is disabled):**
 - Full-screen edge glow that changes with state:

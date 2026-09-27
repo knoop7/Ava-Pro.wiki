@@ -4,7 +4,7 @@ Ava turns an Android device into a full Bluetooth gateway for Home Assistant —
 
 Compatible with Android 5-16.
 
-> **0.6.0** added IRK support for private address resolution and ESPHome 2026.8.1 compatibility. **0.6.1** hardened scanning for screen-off operation and completed tracked-device IRK management. **0.6.2** fixed presence stopping after screen-off on some Samsung/ROM combinations. **0.6.3** added Bluetooth proxy self-recovery with stale scanning detection and system radio check. **0.7.3** added presence AI with flap suppression, peer-deaf coordination, and dark-wake deaf-window grace for multi-Ava homes.
+> **0.6.0** added IRK support for private address resolution and ESPHome 2026.8.1 compatibility. **0.6.1** hardened scanning for screen-off operation and completed tracked-device IRK management. **0.6.2** fixed presence stopping after screen-off on some Samsung/ROM combinations. **0.6.3** added Bluetooth proxy self-recovery with stale scanning detection and system radio check. **0.7.3** added presence AI with flap suppression, peer-deaf coordination, and dark-wake deaf-window grace for multi-Ava homes. **0.7.5 patch:** simulated slots and LAN UDP stay; a claim expires (this panel keeps it through the 25-second scan rest; a quiet peer is gone after 20 seconds). A stronger panel can take a slot (~8 dB more, held 12 seconds, three times). Old `AVA_CLAIM:id:address` packets still work; no RSSI cannot win. Home Assistant unsubscribe does not drop a live claim. **0.7.6:** proxy reconnects per HA address type after `GATT 133` and remembers fast failures for 10 minutes ([#215](https://github.com/knoop7/Ava-Pro/issues/215)).
 
 ---
 

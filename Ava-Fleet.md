@@ -2,7 +2,7 @@
 
 Turn one Ava device into a local management station for every other Ava terminal in the home. Discover peers on the local network, join Android devices through ADB, inspect status, control the screen, send keys and gestures, open a shell, read logs, manage Mods, browse files, and edit Ava configuration without walking to each panel.
 
-> Introduced in **0.6.1** ("Every Screen, One System") and hardened for long-running daily use in **0.6.2**. **0.6.7** reorganized the Interaction home screen around four activities: Media & Playback, Displays & Scenes, Intercom & Calls, and Entities & Shortcuts, with category names aligned across six languages. **0.7.3** added a self-contained ADB host binary and a scrcpy screen-mirror bridge with H.264-to-JPEG frame capture.
+> Introduced in **0.6.1** ("Every Screen, One System") and hardened for long-running daily use in **0.6.2**. **0.6.7** reorganized the Interaction home screen around four activities: Media & Playback, Displays & Scenes, Intercom & Calls, and Entities & Shortcuts, with category names aligned across six languages. **0.7.3** added a self-contained ADB host binary and a scrcpy screen-mirror bridge with H.264-to-JPEG frame capture. **0.7.4:** with the cluster website console on, the Home Assistant device page gains a **Visit** button that opens this device’s Fleet console.
 
 ---
 

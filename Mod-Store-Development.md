@@ -497,7 +497,8 @@ Mods with a `manager` class can optionally expose device-level hooks consumed by
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `isSupported` | `()` or `(Context)` → `boolean` | Whether this mod applies to the current device |
-| `getMinBrightness` | `()` or `(Context)` → `int` | Override minimum brightness for the display |
+| `getMinBrightness` | `()` or `(Context)` → `int` | Lowest on-brightness. When present, HA brightness 0 means screen off |
+| `setScreenPower` | `(Context, boolean screenOn)` → `boolean` | HA screen switch after Ava's shell fails. Off may `lockNow()`. On should return false |
 | `isLowEndBleChip` | `()` or `(Context)` → `boolean` | Flag for BLE tuning on low-end chips |
 | `grantOverlayPermissionIfNeeded` | `()` or `(Context)` → `boolean` | Root-based overlay permission grant |
 | `onKeyDown` | `(Context, int keyCode, KeyEvent)` → `boolean` | Intercept physical key presses |
@@ -840,7 +841,7 @@ public class WebrtcEngineManager {
 
 Source, `build.sh`, and a prebuilt DEX JAR:
 
-[ava-mods `examples/features/conversation-engine-claim`](https://github.com/knoop7/ava-mods/tree/main/examples/features/conversation-engine-claim)
+Local tree: `ava-mods/examples/features/conversation-engine-claim` (same layout as [ava-mods](https://github.com/knoop7/ava-mods); the GitHub folder appears when that example is pushed)
 
 That sample is **not** a WebRTC engine. It proves the protocol:
 

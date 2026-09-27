@@ -1,6 +1,8 @@
 # LLM Integration (Claw Assistant)
 
-[Claw Assistant](https://github.com/ha-china/ha_claw) is the recommended LLM hub for Ava. It transforms Home Assistant's conversation pipeline with multi-turn tool calls, agent cascading, and workspace-based persona system — giving Ava true AI agency rather than single-shot intent matching.
+[Claw Assistant](https://github.com/ha-china/ha_claw) is a **Home Assistant** conversation hub for Ava. It injects a multi-turn tool-call loop into HA’s Assist pipeline.
+
+For understanding that runs **inside Ava** (no HA conversation integration), see **[LLM Language Engine](LLM-Language-Engine)** (0.7.6+). The two can coexist; only one owns a given turn.
 
 ---
 

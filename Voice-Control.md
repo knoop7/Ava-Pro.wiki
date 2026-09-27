@@ -4,7 +4,7 @@ Voice control is the core feature of Ava, allowing you to control smart home dev
 
 Compatible with Android 5-16.
 
-> **0.6.0+** brought native `status_panel` controls, new manifest fields and on-device TTS/STT references. **0.6.3** rebuilt TTS playback, added voice input health detection, and added a second microWakeWord verification pass. **0.6.5** expanded Voice Stats across the complete Voice Config experience and added smart echo cancellation with room-matched strength. **0.6.6** added a speech gate before wake scoring and on-device noise/echo preview recording. **0.6.7** moved reply text to a restrained caption below the voice orb. **0.6.9** added expressions that follow the reply and clearer speech during audio playback. **0.7.0+** replaced the legacy vsWakeWord engine with OpenWakeWord — a native C++ streaming engine using a shared 96-dimensional acoustic embedding and lightweight ONNX keyword classifiers. **0.7.3** added Chorus Wake multi-device arbitration, ESPHome Noise encryption, ADB Control Gate, graded WebView performance scheduling, settings search, and complete French localization.
+> **0.6.0+** brought native `status_panel` controls, new manifest fields and on-device TTS/STT references. **0.6.3** rebuilt TTS playback, added voice input health detection, and added a second microWakeWord verification pass. **0.6.5** expanded Voice Stats across the complete Voice Config experience and added smart echo cancellation with room-matched strength. **0.6.6** added a speech gate before wake scoring and on-device noise/echo preview recording. **0.6.7** moved reply text to a restrained caption below the voice orb. **0.6.9** added expressions that follow the reply and clearer speech during audio playback. **0.7.0+** replaced the legacy vsWakeWord engine with OpenWakeWord — a native C++ streaming engine using a shared 96-dimensional acoustic embedding and lightweight ONNX keyword classifiers. **0.7.3** added Chorus Wake, ESPHome Noise, a model-free Stop DSP, wake continuity, and settings search. **0.7.4** added Strict+/Max wake confirmation and stop-word echo subtraction. **0.7.5** added wake learning, Voice/Button/Hybrid wake mode, and TTS auto gain. **0.7.6** rebuilt Voice Config as six steps and added the [on-device language engine](Voice-Control/LLM-Language-Engine). **0.7.7** added clock times vs countdowns, finished-speaking detection, and house/device inventory questions.
 
 ---
 
@@ -34,7 +34,8 @@ Compatible with Android 5-16.
 
 | Topic | Description |
 |-------|-------------|
-| [LLM Integration](LLM-Integration) | Claw Assistant — multi-turn tool calls, Ava device detection, voice intent map, ADB runbook, workspace persona, 50+ tools |
+| [LLM Language Engine](LLM-Language-Engine) | Ava’s own text-to-understanding (0.7.6+): local or OpenAI-compatible, receipt ledger, clock times, house questions |
+| [LLM Integration](LLM-Integration) | Claw Assistant on Home Assistant — multi-turn tool calls, Ava device detection, voice intent map, ADB runbook |
 | [Wake Word Engines](Wake-Word-Engines) | Dual engines: microWakeWord (uint8 TFLite) and OpenWakeWord (native C++ streaming, shared 96-dim embedding) — architecture, switching, visual feedback, stop words |
 | [Custom Wake Words](Custom-Wake-Words) | Import custom wake word models via in-app library or APK injection — microWakeWord and OpenWakeWord formats |
 | [Voiceprint Recognition](Voiceprint) | On-device speaker identification — Manual mode (enrollment-based gating) and Automatic mode (passive learning) |
@@ -239,6 +240,42 @@ Voice satellite connections can now be encrypted using the Noise `NNpsk0` protoc
 ## Settings Search (0.7.3)
 
 Ava's settings screen now includes a search bar. Type any setting name or keyword to jump directly to it, without navigating through categories.
+
+---
+
+## Wake mode (0.7.5)
+
+When a wake phrase is inconvenient (night, guests, a remote-only device), a floating microphone on the left or right edge can start the session. It rests as a **D-handle** and becomes a disc when pulled out.
+
+| Mode | Behavior |
+|------|----------|
+| **Voice** | Wake word only. The button is hidden. |
+| **Button** | Sessions start only from the microphone. Wake detection, the catalog, and earcons turn off together. |
+| **Hybrid** | Wake word or the button. |
+
+A tap lets VAD finish the utterance. Hold-to-talk submits on release. **0.7.6:** hold-to-talk runs up to two minutes; Ava renews the ESPHome window at about 13 seconds so Home Assistant receives one complete sentence. A tap during STT or TTS stops the turn and starts listening again. Playing music ducks while the user speaks.
+
+User text appears beside the button; the reply uses a centered three-line subtitle. Devices with only a remote can move through Settings with the D-pad and open the sidebar with the menu key.
+
+**0.7.5 patch:** Button and Hybrid no longer leak wake chrome (ripple, Esper orb, edge meters). STT on the D-handle sits inner-top; long STT wraps on the mic (11 characters × 3 lines).
+
+Path: **Ava Settings → Voice configuration → Wake mode**
+
+---
+
+## Voice Config order (0.7.6)
+
+A turn is six steps. Settings follow that order: voice channel → wake → microphone → voiceprint → speech-to-text → [text to understanding](LLM-Language-Engine) → TTS → ambient events. STT and TTS engines can be installed from the [Mod Store](Mod-Store).
+
+**Finished speaking detection (0.7.7)** is the same item as on this satellite in Home Assistant: Aggressive 0.25 s, Default 0.7 s, Relaxed 1.25 s. Hidden until HA is connected.
+
+Path: **Ava Settings → Voice Config → Speech-to-text → STT listening engine → Finished speaking detection**
+
+---
+
+## Conversation engine mods
+
+A ZIP mod can claim a won wake **after** [Chorus](Chorus-Wake) and **before** Home Assistant starts. `wake_detected` cannot do that. See [Conversation Engine API](Mod-Store-Development#conversation-engine-api).
 
 ---
 

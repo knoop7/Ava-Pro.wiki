@@ -4,6 +4,8 @@ Ava ships **8 Android home screen widgets** that can be placed on any Android la
 
 Compatible with Android 5-16.
 
+**0.7.4:** the core-service widget shows connecting, disconnected, and error, not only running and stopped. The music widget shows artist and progress. The sensor widget backfills its history wave from Home Assistant, and its corner icon prefers the one stored on the matching quick entity.
+
 ---
 
 ## Widget Catalog

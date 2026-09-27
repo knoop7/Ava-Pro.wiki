@@ -147,7 +147,7 @@ See [Mod Store](Mod-Store) for Meta Portal Support details.
 | Permission | Purpose | Required |
 |------------|---------|----------|
 | Microphone | Voice input | Yes |
-| Overlay | Display screensaver, notifications, floating windows | Yes |
+| Overlay | Display screensaver, notifications, floating windows | Yes (low-RAM ROMs such as Echo Show LineageOS disable the switch — grant via root/Shizuku or `adb shell cmd appops set com.example.ava SYSTEM_ALERT_WINDOW allow`) |
 | Foreground Service | Keep service running | Yes |
 | Camera | Photos and video | Optional |
 | Bluetooth | Presence detection and BLE proxy | Optional |

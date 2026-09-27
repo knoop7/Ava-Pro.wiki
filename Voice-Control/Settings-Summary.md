@@ -53,6 +53,17 @@ Compatible with Android 5-16.
 | Interface scale | Advanced → Settings style | 75%–200% UI scale for misconfigured panels (0.7.3) | 100% |
 | Browser performance policy | Display & Browser | High / Adaptive / Power saver, also a HA select entity (0.7.3) | Adaptive |
 | Open apps in a window | Service features → Minimal Launcher | Floating app window for selected apps (0.7.3) | Off |
+| Wake confirmation | Voice Config → Wake word | Past the slider end: Strict+ / Max (0.7.4) | Off |
+| Wake learning | Voice Config → Wake learning | On-device verifier; publishes after 90% CV (0.7.5) | Off |
+| Wake mode | Voice Config → Wake mode | Voice / Button / Hybrid D-handle (0.7.5) | Voice |
+| TTS auto gain | Voice Config → Voice reply | Add room noise on top of TTS slider (0.7.5) | Off |
+| LLM language engine | Voice Config → Text to understanding | On-device or OpenAI-compatible brain (0.7.6) | Off |
+| Finished speaking | Voice Config → STT | Aggressive / Default / Relaxed, synced with HA (0.7.7) | Default |
+| Touch pad | Device services → Sidebar | Pointer overlay + 5 automation slots (0.7.6) | Off |
+| Clone | Backup & restore → Clone | LAN six-digit pairing (0.7.5) | — |
+| Smart Screensaver Exit | Screensaver → Behavior & wake | Scene above screensaver vs dismiss (0.7.7) | On |
+| Liquid Glass | App style | Sidebar and overlay glass (0.7.5) | On (50%) |
+| Overlay escape | (automatic) | Shade row per trapping fullscreen layer (0.7.6) | On |
 
 ---
 

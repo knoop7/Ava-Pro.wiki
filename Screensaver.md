@@ -8,7 +8,7 @@ The screensaver system displays beautiful content when your device is idle, whil
 
 > **0.6.3** adds **Smart AOD**: an idle dark mask that dims the Web screensaver, Simple Clock, or Quick Entity panel to reduce burn-in and power use. Any touch or voice interaction fades the mask back to full brightness and restarts the timer.
 
-> **0.6.4** rebuilds the Xiaomi-style screensaver as **Dawn · Magazine Screensaver**: rotating artwork with time, date, a short quote, and up to four live Home Assistant status capsules, plus a weather forecast strip. **0.6.5** made the Web screensaver a truly resident page with Pixel Shift improvements. **0.6.9** added screensaver timeout=0 (dashboard stays visible, HA can still open screensaver on demand), bidirectional screensaver switch sync, and camera view on the screensaver layer.
+> **0.6.4** rebuilds the Xiaomi-style screensaver as **Dawn · Magazine Screensaver**: rotating artwork with time, date, a short quote, and up to four live Home Assistant status capsules, plus a weather forecast strip. **0.6.5** made the Web screensaver a truly resident page with Pixel Shift improvements. **0.6.9** added screensaver timeout=0 (dashboard stays visible, HA can still open screensaver on demand), bidirectional screensaver switch sync, and camera view on the screensaver layer. **0.7.5** added Dream Clock StandBy (full-bleed analog and flip). **0.7.7** added Smart Screensaver Exit so notification scenes sit on top of a custom-URL screensaver, and a Dream Clock theme lock.
 
 ---
 
@@ -461,6 +461,25 @@ data:
 2. Check network connection
 3. Check wallpaper refresh interval
 4. Try a different image URL
+
+---
+
+## Smart Screensaver Exit (0.7.7)
+
+With a **custom-URL** screensaver up, a notification scene used to draw **behind** it, so it never showed ([#223](https://github.com/knoop7/Ava-Pro/issues/223)). The notification now sits on top of the screensaver.
+
+The switch is **Smart Screensaver Exit**, on by default.
+
+| Switch | What a scene does |
+|--------|-------------------|
+| **On** (default) | Scene draws above the screensaver. Screensaver stays. |
+| **Off** | A scene dismisses the screensaver the same way a tap on the screen does. The idle timeout starts again from the moment the scene appears. While the scene is still up, the screensaver does not come back over it. |
+
+The round microphone stays put when a notification scene is already above it, or when an app has already shrunk to a floating window.
+
+Path: **Ava Settings → Screensaver → Behavior & wake → Smart Screensaver Exit**
+
+See [Notification Scenes](Notification-Scenes#repeat-the-same-scene-077) for sending the same scene twice and the boot-time custom-scene cache.
 
 ---
 

@@ -66,7 +66,7 @@ System language automatically selects the UI language. Interaction category name
 | Permission | Purpose |
 |------------|---------|
 | RECORD_AUDIO | Microphone recording for voice input |
-| SYSTEM_ALERT_WINDOW | Overlay for screensaver, notifications, floating windows |
+| SYSTEM_ALERT_WINDOW | Overlay for screensaver, notifications, floating windows. On low-RAM ROMs (Echo Show LineageOS, Android Go) the system switch is disabled — Ava grants it via root/Shizuku, or use `adb shell cmd appops set com.example.ava SYSTEM_ALERT_WINDOW allow` |
 | FOREGROUND_SERVICE | Keep service running |
 | INTERNET | Network access for HA communication |
 | WAKE_LOCK | Keep device awake |

@@ -24,6 +24,22 @@ In Weather, Dream Clock, Minimal Clock, and Quick Entities, a light tap on the s
 
 This is especially critical for Facebook Portal, tablets, and wall-mounted panels running 24/7, where browser overlays and fullscreen layers previously trapped the user with no obvious escape path.
 
+### Overlay escape notification
+
+While any **touchable fullscreen** overlay is up (browser, Simple Clock, Dream Clock, weather, Quick Entity, expanded media player, fullscreen notification scene, voice message, inbound voice playback, light-switch reminder, satellite setup tip, Web screensaver, AI page, floating app windows, or the screen-blank plate), Ava posts one **Overlay escape** notification per layer, titled and described for that overlay.
+
+Pull down the system shade and tap that row or **Exit** to close that overlay. Home Assistant `*_display` switches stay in sync. Each row is silent and ongoing; it disappears when that overlay is gone. The ADB command without extras still closes every trapping overlay at once.
+
+This is the shade-side backup for the on-screen Back control. Small layers that cannot trap the panel (voice FAB, captions, wake ripple, volume HUD, notification banner, touch pad) do not raise it.
+
+Android 5–7 posts a legacy notification (no channel). Android 8–12 uses the Overlay escape channel. Android 13–16 also needs notification permission. Android 16 requests a promoted ongoing row so the command stays near the top of the shade.
+
+ADB (same command as the notification action):
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_EXIT_FULLSCREEN_OVERLAYS
+```
+
 ---
 
 ## Available Floating Windows
@@ -50,12 +66,33 @@ The voice orb can show happy eyes for good news and different expressions for an
 
 ## Dream Clock
 
-An elegant analog clock floating window.
+An elegant analog clock floating window. Path: **Ava Settings → Screensaver → Dream Clock** (also under Interaction → Scenes).
 
 ### How to Enable
 
 1. Go to **Settings** -> **Interaction** -> **Scenes**
 2. Turn on **Dream Clock**
+
+### StandBy and flip (0.7.5)
+
+Two families:
+
+- **Mechanical** — the original circular analog, chosen only in Settings
+- **StandBy** — a full-bleed analog page and a flip page. Swipe **up or down** on the overlay to switch. Hours, minutes, and optional seconds flip independently. Hiding seconds stretches the hour and minute cards. Swipe **left or right** through 52 themes (Obsidian, Porcelain, Aurora, …). 12-hour time and League Gothic or system fonts are optional.
+
+The flip page can run a local countdown: 5, 10, or 25 minutes. A custom duration appears only after a Home Assistant `timer.*` is bound. Zero can play an alarm; a tap on the clock stops it.
+
+`select.dream_clock_flip_style` can be published so a Home Assistant choice applies immediately, and a swipe on the device writes back. An optional switch shows or hides the overlay remotely.
+
+Spoken **“set ten minutes”** / **“how long is left”** land on this flip countdown — see [clock times](Voice-Control/LLM-Language-Engine#clock-times-countdowns-alarms-077).
+
+### Theme lock (0.7.7)
+
+On a wall, a sideways swipe changes the theme while a timer is still running. After the **lock**, theme swipes fold away and the timer stays. Full-bleed and flip still switch inside this clock’s own settings, with a short overlap on the face. The four timer buttons are taller, with a haptic on each press. The round pause button is larger, and the clock behind it dims a step.
+
+Smart AOD fades a dark cover after idle; taps through 85% depth still hit the clock, and a first tap above that only wakes. The settings button can be locked with a long press so it no longer appears.
+
+**0.7.7:** Dream Clock sits above the browser. Layers follow Ava’s own orientation, not the activity behind them.
 
 ### Home Assistant Control
 

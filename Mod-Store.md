@@ -174,7 +174,7 @@ Yes, on Ava builds that include the conversation-engine seat (after 0.7.6). Set 
 
 `wake_detected` cannot do this — it is notification-only and fires before arbitration. Do not use `ACTION_STOP` / mute as a claim.
 
-Worked ZIP sample (claim switch default off): [conversation-engine-claim](https://github.com/knoop7/ava-mods/tree/main/examples/features/conversation-engine-claim). Full tutorial: [Conversation Engine API](Mod-Store-Development#conversation-engine-api).
+Worked ZIP sample (claim switch default off): `ava-mods/examples/features/conversation-engine-claim`. Full tutorial: [Conversation Engine API](Mod-Store-Development#conversation-engine-api).
 
 ---
 

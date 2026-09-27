@@ -3,15 +3,17 @@
 - [[Quick-Start]]
 - [[System-Requirements]]
 - [[Voice-Control]]
-  - [LLM Integration](https://github.com/knoop7/Ava/wiki/LLM-Integration)
-  - [Wake Word Engines](https://github.com/knoop7/Ava/wiki/Wake-Word-Engines)
-  - [Custom Wake Words](https://github.com/knoop7/Ava/wiki/Custom-Wake-Words)
-  - [Voiceprint](https://github.com/knoop7/Ava/wiki/Voiceprint)
-  - [Audio Events](https://github.com/knoop7/Ava/wiki/Audio-Event-Detection)
-  - [Audio Configuration](https://github.com/knoop7/Ava/wiki/Audio-Configuration)
-  - [Text to Speech](https://github.com/knoop7/Ava/wiki/Text-to-Speech)
-  - [Settings & Services](https://github.com/knoop7/Ava/wiki/Settings-Summary)
+  - [LLM Language Engine](Voice-Control/LLM-Language-Engine)
+  - [LLM Integration (Claw)](Voice-Control/LLM-Integration)
+  - [Wake Word Engines](Voice-Control/Wake-Word-Engines)
+  - [Custom Wake Words](Voice-Control/Custom-Wake-Words)
+  - [Voiceprint](Voice-Control/Voiceprint)
+  - [Audio Events](Voice-Control/Audio-Event-Detection)
+  - [Audio Configuration](Voice-Control/Audio-Configuration)
+  - [Text to Speech](Voice-Control/Text-to-Speech)
+  - [Settings & Services](Voice-Control/Settings-Summary)
 - [[Chorus-Wake]]
+- [[Touch-Pad]]
 - [[ESPHome-Encryption]]
 - [[HA-Direct-Connection]]
 - [[Browser]]
@@ -35,8 +37,8 @@
 - [[Intent-Launcher]]
 - [[ADB-Commands]]
 - [[Mod-Store]]
-  - [Mod Catalog](https://github.com/knoop7/Ava/wiki/Mod-Store-Catalog)
-  - [Mod Development](https://github.com/knoop7/Ava/wiki/Mod-Store-Development)
+  - [Mod Catalog](Mod-Store-Catalog)
+  - [Mod Development](Mod-Store-Development)
 - [[Ava-Fleet]]
 
  
@@ -49,6 +51,5 @@
 ---
  
 - [Home](Home)
-- [GitHub](https://github.com/knoop7/Ava)
+- [GitHub](https://github.com/knoop7/Ava-Pro)
 - [Ava Mods](https://github.com/knoop7/ava-mods)
- 

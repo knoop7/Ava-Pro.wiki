@@ -117,6 +117,16 @@ Adjust the display scale. Lower value shows more content.
 2. Find **Display Scale**
 3. Adjust the slider
 
+### Settings UI scale (0.7.3)
+
+A second slider lives on **Ava Settings → Advanced → Settings style**: **Display scale** 75%–200% in 5% steps. Density, dp, and layout breakpoints move together, so a white-label panel that reports a huge dp width no longer renders every control physically tiny. 100% is the untouched context. Ava offers the slider once when the reported configuration is outside the design envelope.
+
+### Echo Show screen off (0.7.7)
+
+Echo Show 8 (1st gen) wrote display-off as brightness **1** ([#228](https://github.com/knoop7/Ava-Pro/issues/228)). With the [Echo Show](Mod-Store-Catalog#echo-show-support) mod installed, HA brightness **0** is screen off and **1** is the dimmest step that still lights. The mod’s `getMinBrightness` is the lowest **on** brightness; `setScreenPower` runs after Ava’s own shell fails.
+
+See [Mod Development](Mod-Store-Development) device hooks for `getMinBrightness` / `setScreenPower`.
+
 ---
 
 ## Auto Unlock

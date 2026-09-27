@@ -105,6 +105,20 @@ Path: **Settings → Service features → Keep Running**
 1. Enable **Software echo cancellation** in Settings -> Voice Config
 2. This cancels Ava's own playback from the microphone input
 
+### Hallway or TV keeps waking the tablet
+
+1. Try **Strict+** on the wake slider (past the old end) — [Wake Word Engines](Voice-Control/Wake-Word-Engines#strict-and-max-074)
+2. Turn on **Wake learning** and use the tablet normally for a few days
+3. Or switch **Wake mode** to **Button** at night — [Wake mode](Voice-Control#wake-mode-075)
+
+### STT ends while I am still talking
+
+Finished speaking detection (0.7.7) may be on **Aggressive** (0.25 s). Set **Relaxed** (1.25 s) under Voice Config → STT. The same item exists on this satellite in Home Assistant.
+
+### Two tablets stole the same Home Assistant device
+
+They shared one ESPHome identity ([#221](https://github.com/knoop7/Ava-Pro/issues/221)). On each unit open **Device identity** and regenerate. New installs mix in the wlan0 MAC. Or [clone](Backup#clone-075) so the receiver never copies the node name.
+
 ### Speech recognition results incorrect
 
 This is usually a Home Assistant issue:
@@ -233,6 +247,18 @@ See [Browser](Browser) for details.
 2. Go to **Apps** -> **Ava**
 3. Find **Permissions** or **Special permissions**
 4. Enable **Display over other apps** or **Overlay**
+
+### The overlay switch is greyed out / missing (Echo Show, LineageOS, Android Go)
+
+Android 10+ disables the "Display over other apps" switch on any build with `ro.config.low_ram=true`. The LineageOS 18.1 ports for Echo Show 5/8 (`checkers`, `cronos`, `crown`) ship that flag, and Fire OS hides the page entirely. The page may open, but the toggle cannot be turned on.
+
+Ava handles this in onboarding: it grants the permission itself through root or Shizuku, and otherwise shows the ADB command and waits for you to run it. `pm grant` does **not** work for this permission — only `appops` does. Run it from a normal or root `adb shell` (confirmed on Echo Show 8 / crown):
+
+```bash
+adb shell cmd appops set com.example.ava SYSTEM_ALERT_WINDOW allow
+```
+
+Ava detects the grant within a couple of seconds; no restart is needed.
 
 ### Shizuku not working
 
@@ -458,7 +484,7 @@ See [Mod Store](Mod-Store) for details.
 
 ## How to report issues
 
-1. Visit GitHub Issues: https://github.com/knoop7/Ava/issues
+1. Visit GitHub Issues: https://github.com/knoop7/Ava-Pro/issues
 2. Use the appropriate issue template (Bug Report, Feature Request, or Contribution)
 3. Provide device info, Android version, and Ava version
 4. Attach logs and screenshots if possible

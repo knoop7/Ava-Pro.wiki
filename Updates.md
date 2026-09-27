@@ -64,6 +64,12 @@ A newer `versionName`, `versionCode`, or a different sha clears the match automa
 
 The HA Update entity remains available for administrators who intentionally deploy beta or rebuilt artifacts, regardless of the in-app "Later" choice.
 
+### This device first (0.7.5)
+
+When a release is available, the disclosure sheet leads with **this** device: Update or Later. Other devices wait for the next step, so the sheet does not list the whole house first. The Home Assistant update entity can check again immediately, without waiting for the 12-hour cycle. Later is remembered and does not return on every launch.
+
+Path: **Ava Settings → Device service → Software update**
+
 ---
 
 ## Software Update Center (0.6.4)

@@ -25,6 +25,7 @@ Source: [github.com/knoop7/ava-mods](https://github.com/knoop7/ava-mods)
 - [WiFi & ADB Keep-Alive](#wifi--adb-keep-alive) — keep WiFi and ADB alive across reboots
 - [OpenClaw (Mini)](#openclaw-mini) — on-device AI assistant with tool use
 - [Qualcomm Audio Concurrency Fix](#qualcomm-audio-concurrency-fix) — fix mic blocking on Qualcomm devices
+- [Audio Splitter](#audio-splitter) — three independent HA volume channels (media / TTS / alerts) with zero cross-talk
 - [Zigbee Gateway](#zigbee-gateway) — serial-to-TCP bridge for Zigbee coordinators
 
 ### Device Support Mods
@@ -556,6 +557,41 @@ You have a ThinkSmart View or similar Qualcomm device where voice assistant wake
 
 ---
 
+### Audio Splitter
+
+**Version:** 1.0.1 | **Author:** Ava
+
+Three **independent** volume channels in Home Assistant — media, TTS reply, and alerts — issue [#207](https://github.com/knoop7/Ava/issues/207), with **zero cross-talk**: only the media slider moves the main media bar, because it *is* the main media bar.
+
+**What It Does:**
+- **Media Volume** → `STREAM_MUSIC` device volume (the main media bar itself)
+- **TTS Volume** → Ava's voice-reply gain (`player.whisperResponseVolume`). Applied to the TTS audio inside Ava, so it changes reply loudness on **every** Ava version and never writes any device stream — it *cannot* drag the media bar, regardless of how the ROM aliases streams (MIUI, for example, aliases the accessibility/assistant streams onto media)
+- **Alert Volume** → `STREAM_ALARM` / `NOTIFICATION` / `SYSTEM` (config `alert_stream`)
+- Hardware-key and third-party volume changes on the media/alert streams are pushed back to HA live
+- No new playback path is created, so acoustic echo cancellation is untouched; media writes ping the host AEC reference so AEC3 re-adapts
+- Root is **optional** — used only as a write fallback when the platform refuses an in-process volume write (Do Not Disturb, locked-down ROMs)
+
+**Entities:**
+
+| Entity | Type | Description |
+|--------|------|-------------|
+| Media Volume | number (0–100%) | `STREAM_MUSIC` |
+| TTS Volume | number (10–100%) | Voice-reply gain (floor 10%) |
+| Alert Volume | number (0–100%) | Alarm / notification / system stream |
+
+**Config:**
+- **TTS routing channel** (`tts_stream`) — only takes effect on Ava builds with the `audio_router` extension point (`ModAudioRouter`): which `AudioAttributes` usage voice replies are physically routed to, taking TTS off the media stream entirely. Inert on stock builds; the TTS Volume slider works either way
+- **Alert channel** (`alert_stream`) — `alarm` (default), `notification`, or `system`
+
+**How to Use:**
+1. Install **Audio Splitter** and enable it
+2. Three `number.<device>_audio_splitter_*` sliders appear in Home Assistant
+3. Media moves the main media bar (by design); TTS and Alert never touch it
+
+Related: [TTS volume](Voice-Control/Text-to-Speech#tts-playback-volume-and-ducking), issue [#207](https://github.com/knoop7/Ava/issues/207)
+
+---
+
 ### Zigbee Gateway
 
 **Version:** 1.1.2 | **Author:** Ava
@@ -686,6 +722,7 @@ The camera becomes a live camera entity in Home Assistant with selectable front/
 | **Face detection** | Faces up to 5 m, XNNPACK-accelerated | `person detected`, `face count` |
 | **Gesture recognition** | Open palm and finger count via 21-point hand landmark | `open palm`, `gesture` |
 | **QR scanning** | ZXing decode, auto-parses HA tag URLs | `last QR`, `HA tag ID`, `scan count` |
+| **Barcodes (0.7.5)** | EAN / UPC alongside QR ([#206](https://github.com/knoop7/Ava-Pro/issues/206)) | same QR sensors |
 
 **Screensaver Person Wake:** The most practical piece. Face detection hooks into Ava's screensaver — you walk up, the screensaver dismisses; you stay, it does not come back; you walk away, the idle countdown resumes. Far more reliable than Ava's built-in brightness-difference probe. Detection runs on a separate thread from capture, so the live preview stays smooth.
 
@@ -792,6 +829,8 @@ Device compatibility hooks for Amazon Echo Show models. Strictly identifies each
 **What It Does:**
 - Corrects audio routing for Echo Show's speaker and microphone
 - Handles Echo Show-specific display behavior (brightness, overlay)
+- **0.7.5:** automatic overlay permission on rooted Echo Show ([#208](https://github.com/knoop7/Ava-Pro/issues/208))
+- **0.7.7:** with this mod installed, HA brightness **0** is screen off and **1** is the dimmest lit step ([#228](https://github.com/knoop7/Ava-Pro/issues/228)). See [Screen Control](Screen-Control#echo-show-screen-off-077)
 - BLE support and GATT recovery tuned per model
 - Screensaver dark-off behavior
 - Enables Ava to function as a voice satellite on Echo Show devices
@@ -1062,6 +1101,7 @@ You have a YX M5612 device with RGB LEDs and a PIR motion sensor. You want to co
 | WiFi or ADB keeps dropping | [WiFi & ADB Keep-Alive](#wifi--adb-keep-alive) |
 | On-device AI assistant with tool use | [OpenClaw (Mini)](#openclaw-mini) |
 | Qualcomm mic fails on wake sound | [Qualcomm Audio Concurrency Fix](#qualcomm-audio-concurrency-fix) |
+| Separate HA sliders for media, TTS, and alerts | [Audio Splitter](#audio-splitter) |
 | Ava device as Zigbee coordinator | [Zigbee Gateway](#zigbee-gateway) |
 | Allwinner A64 tablet / smart screen | [Allwinner A64 Custom](#allwinner-a64-custom) |
 | Amazon Echo Show | [Echo Show Support](#echo-show-support) |

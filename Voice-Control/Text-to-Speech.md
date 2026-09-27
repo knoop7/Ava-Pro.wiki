@@ -124,6 +124,18 @@ Wake sounds and spoken replies use a TTS volume separate from music. While speak
 
 Volume-key changes during a reply are applied after speech ends. This does not change Volume Follow on the media-player settings page.
 
+### Ambient auto gain (0.7.5)
+
+A weather announcement can be too loud at night and too quiet when the room is busy ([#209](https://github.com/knoop7/Ava-Pro/issues/209)).
+
+Idle microphone level estimates room noise and **adds** on top of the TTS slider. A quiet room keeps the set value. A loud room can add about 55 percentage points, never past full scale. The slider marks quiet, normal, noisy, and loud. The Home Assistant volume entity follows the actual output. **Off by default.** Auto gain never cuts below the floor that was set.
+
+**0.7.6:** night has an independent quiet-reply level. The first 300 ms of TTS playback is guarded so the announcement does not interrupt itself.
+
+For three independent HA sliders (media / TTS / alerts) without cross-talk, install [Audio Splitter](../Mod-Store-Catalog#audio-splitter).
+
+Path: **Ava Settings → Voice configuration → Voice reply**
+
 ---
 
 ## Pipeline Error Messages (i18n)

@@ -204,6 +204,14 @@ Conversation subtitles display what you said and Ava's response on screen as a f
 
 ---
 
+## Wake mode and the D-handle
+
+See [Wake mode](../Voice-Control#wake-mode-075) on the Voice Control page. Button / Hybrid start STT without a wake phrase. Hold-to-talk (0.7.6) renews the ESPHome window so a long sentence still arrives as one utterance.
+
+Finished speaking detection (0.7.7) lives under STT — same three steps as Home Assistant. If STT ends too early, switch Default → Relaxed (1.25 s).
+
+---
+
 ## Mute Mode
 
 Mute mode turns off the microphone, Ava won't respond to any wake words.

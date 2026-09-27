@@ -4,6 +4,8 @@ The Quick Entities panel is a Stream Deck style entity quick control panel. It s
 
 This means the same Ava screen can become a camera panel, light panel, media panel, security panel, or guest panel depending on what is happening at home.
 
+Fullscreen Quick Entity used to hide Back ([#218](https://github.com/knoop7/Ava-Pro/discussions/218)). Use the on-screen Back control or the [overlay escape](Floating-Windows#overlay-escape-notification) row in the shade (0.7.6).
+
 ---
 
 ## Enable Quick Entities

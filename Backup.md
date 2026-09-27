@@ -197,4 +197,25 @@ Import only what you need:
 
 ---
 
+## Clone (0.7.5)
+
+Adding another tablet no longer means configuring voice, browser, mods, and widgets from scratch. Two Ava devices on the same LAN transfer directly.
+
+1. On the **sender**, open **Backup & restore → Clone → Send**. A six-digit pairing code appears. The window stays open for five minutes.
+2. On the **receiver**, **Clone → Receive**, enter the code.
+3. Pick what to copy: interface and services, browser, voice, music, mods, launcher icons, widget layout — individually.
+4. Nothing is applied until the receiver confirms.
+
+The exchange is encrypted on the LAN. No cloud, no USB stick.
+
+**Excluded by default:** Home Assistant and Music Assistant credentials. MAC address and ESPHome node name never leave the source, so Home Assistant treats the receiver as a new device.
+
+First-run onboarding does **not** open pairing. Start Send or Receive from Backup & restore.
+
+If two devices already collided on one ESPHome identity (two NSPanel Pros stealing each other), regenerate under **Device identity** — first-time identity now mixes in the wlan0 MAC ([#221](https://github.com/knoop7/Ava-Pro/issues/221)).
+
+Path: **Ava Settings → Backup & restore → Clone**
+
+---
+
 *Back to [Home](Home)*

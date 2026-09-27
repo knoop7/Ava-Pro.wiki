@@ -2,7 +2,7 @@
 
 The optional Home launcher turns an Ava device into a complete Android desktop rather than a single row of application shortcuts. Applications and widgets can be dragged from their drawers and placed freely across multiple pages, with independent layouts for portrait and landscape, icon packs, wallpaper, and a kiosk-friendly app filter.
 
-> The app filter was introduced in **0.6.0** ("The Circle Is Complete"); the full multi-page desktop workspace shipped in **0.6.1** ("Every Screen, One System"). **0.6.4** fixes the Mini launcher's four-button row overflowing compact square displays (~480x480).
+> The app filter was introduced in **0.6.0** ("The Circle Is Complete"); the full multi-page desktop workspace shipped in **0.6.1** ("Every Screen, One System"). **0.6.4** fixes the Mini launcher's four-button row overflowing compact square displays (~480x480). **0.7.3:** app drawer alphabetic sections and floating app-window tags. **0.7.4:** Android 7–9 floating windows use system freeform; Android 10+ prefer scrcpy virtual display. **0.7.5:** [Liquid Glass](#liquid-glass-075) on the sidebar and overlays; new landscape installs default to left index and right detail.
 
 ---
 
@@ -210,6 +210,20 @@ Ava uses a process-wide `AppWidgetHost` (mirroring Launcher3's single-host desig
 1. Confirm **Wallpaper Mode** is set to `image`.
 2. Confirm a valid **Wallpaper URI** is set.
 3. If the URI points to a removed file, clear it via the wallpaper editor and re-pick a photo.
+
+---
+
+## Liquid Glass (0.7.5)
+
+Liquid Glass is used on the sidebar, floating windows, notifications, volume, and the bottom dock. Settings list cards stay clear.
+
+With glass on, the sidebar keeps a vertical inset, sits 10 dp off the screen edge, uses rounded corners, and dissolves at the scroll edges — 30 dp in portrait, 20 dp in landscape. Intensity defaults to 50%, with a two-second preview on the slider. Light mode uses a thin edge; dark mode uses black-grey. Turning it off leaves no blur on Dream Clock or the browser.
+
+**0.7.5 patch:** Android 12 and below get a fake sidebar blur that follows the slider. The plate stays thicker. Overlays stay as thicker material and do not fake a blur.
+
+**0.7.7:** entering Settings, the glass eases from blurred to clear. The remote’s focus ring goes transparent while the sidebar is open, and shows again when a remote is actually moving.
+
+Path: **Ava Settings → App style → Liquid Glass**
 
 ---
 

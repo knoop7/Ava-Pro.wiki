@@ -6,7 +6,7 @@ The built-in browser lets you display web pages inside Ava, such as Home Assista
 
 > **0.6.2** added a configurable edge sidebar with Web Console, HTTP Page Boost for plain-HTTP pages, and Gecko engine install/crash fixes.
 
-> **0.6.4** adds **Dual Pages**: two live, independently focused System WebViews on one screen with an adjustable split. **0.6.5** made the Web screensaver a truly resident page, added HA Kiosk sidebar toggle, and improved Dual Pages empty-space handling. **0.6.6** expanded WebView Health Steward with entity filtering and dormant quieting. **0.6.7** added incremental rest steps, dual-page cold-start settling, and ERR_UNSAFE_PORT fix. **0.6.8** separated WebView Health Steward into three independent controls, added dashboard outage recovery, and introduced entity filtering with passthrough card types. **0.7.3** added graded WebView performance scheduling with three HA-selectable tiers (High / Adaptive / Power saver), preserved `?kiosk`, `hide_header`, and `hide_sidebar` query parameters merging with Ava's built-in kiosk mode, and fixed HLS playback startup crash.
+> **0.6.4** adds **Dual Pages**: two live, independently focused System WebViews on one screen with an adjustable split. **0.6.5** made the Web screensaver a truly resident page, added HA Kiosk sidebar toggle, and improved Dual Pages empty-space handling. **0.6.6** expanded WebView Health Steward with entity filtering and dormant quieting. **0.6.7** added incremental rest steps, dual-page cold-start settling, and ERR_UNSAFE_PORT fix. **0.6.8** separated WebView Health Steward into three independent controls, added dashboard outage recovery, and introduced entity filtering with passthrough card types. **0.7.3** added graded WebView performance scheduling with three HA-selectable tiers (High / Adaptive / Power saver), preserved `?kiosk`, `hide_header`, and `hide_sidebar` query parameters merging with Ava's built-in kiosk mode, and fixed HLS playback startup crash. **0.7.4** moved the compatibility layer into the **system WebView** (default path). **0.7.6** tightened Health Steward to the current page and added an [overlay escape](Floating-Windows#overlay-escape-notification) row for the browser. **0.7.7:** shade row, sidebar, and HA display switch are the same hidden/shown state; Reload tears the view down and brings it back.
 
 ---
 
@@ -722,6 +722,33 @@ Within each tier, the scheduler is aware of what the device is doing as a whole,
 A voice command, an incoming call, or a timer alarm can temporarily deprioritize the browser so the voice path gets the CPU it needs — then the browser resumes smoothly when the voice session ends.
 
 **Entity interest tracking:** When Live State (see [HA Direct Connection](HA-Direct-Connection)) is enabled, the browser tells the state subscription which entities are currently visible on the displayed page. Navigating to a different dashboard page updates the interest set — only entities on the current page are streamed, reducing WebSocket traffic and rendering work for off-screen cards.
+
+---
+
+## System WebView is the default path (0.7.4)
+
+Running today’s HA frontend on a 2018 tablet, heavy custom cards used to render wrong. For years the answer was “install the Gecko engine pack”: a second process, a second memory footprint, two OTAs.
+
+The compatibility layer now lives in the **system WebView**:
+
+- Syntax is lowered on the fly so old engines parse today’s JavaScript
+- Missing APIs are polyfilled
+- Camera cards stop flashing white
+- 32-bit memory exhaustion self-heals instead of crash-looping
+- Only syntax is intercepted; on failure, original bytes are returned; card logic is never modified
+- The layer reaches down to **Chromium 69**
+
+The Gecko pack can be uninstalled and kept as an escape pod. The same compatibility layer is in the Gecko pack too.
+
+**0.7.4 also:** sidebar page zoom (bidirectional with the HA scale entity); new installs turn sidebar tools on by default (Tampermonkey stays off); Web console input can expand fullscreen.
+
+**0.7.6:** Meta Portal reported Chrome 131 as Chrome 14 and the legacy transpiler wrecked Lovelace ([#217](https://github.com/knoop7/Ava-Pro/issues/217)). Ava now reads the User-Agent; the transpiler can be turned off in browser settings. Picking Gecko on older devices has a host recovery ladder for Android 5–16 ([#216](https://github.com/knoop7/Ava-Pro/issues/216)).
+
+**0.7.7:** opening Browser Display on Android 5.1.1 no longer calls `getRootWindowInsets` ([#219](https://github.com/knoop7/Ava-Pro/issues/219)).
+
+If the Gecko child process will not show the dashboard, punch it from ADB — see [ADB Commands](ADB-Commands#show-browser-manual-handoff-test).
+
+Path: **Ava Settings → Display & Browser → Browser settings**
 
 ---
 

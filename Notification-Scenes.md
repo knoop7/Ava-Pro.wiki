@@ -68,6 +68,16 @@ You can test any scene immediately without writing an automation:
 
 This is the fastest way to preview scenes and test custom scenes before building automations.
 
+### Repeat the same scene (0.7.7)
+
+Home Assistant’s dropdown treats the current option as unchanged, so sending the same scene twice used to do nothing ([#226](https://github.com/knoop7/Ava-Pro/issues/226)). After a scene shows, the dropdown returns to `idle`. The same scene can be chosen again. An older automation that sends `reset` or `...` still hides the scene that is up.
+
+Custom scenes: **Ava Settings → Extensions → Displays & Scenes → General settings → Custom Scene Config**
+
+Right after boot, before the network is up, a custom scene list used to come back empty ([#229](https://github.com/knoop7/Ava-Pro/pull/229)). Ava now shows the last copy that loaded, then retries the fetch, and replaces the cache when that succeeds.
+
+A custom-URL screensaver used to cover the scene. See [Smart Screensaver Exit](Screensaver#smart-screensaver-exit-077).
+
 ### Finding Your Entity ID
 
 Your notification scene entity ID follows this pattern:

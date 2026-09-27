@@ -463,7 +463,44 @@ adb shell dumpsys package com.example.ava.gecko | grep -E "versionName|versionCo
 
 ### Show Browser (Manual Handoff Test)
 
-Same signal the main app sends to the Gecko pack. Useful when the UI is stuck but ADB still works:
+The child pack is a separate process. After it has gone idle, host `startForegroundService` is often dropped. Punch the child from ADB / the Fleet terminal.
+
+Broadcast into the child receiver (wakes the process, then starts its own overlay service):
+
+```bash
+adb shell am broadcast --user 0 \
+  -n com.example.ava.gecko/com.example.ava.GeckoChildControlReceiver \
+  -a com.example.ava.gecko.action.SHOW_BROWSER \
+  --es url "https://homeassistant.local:8123/lovelace/0"
+```
+
+Direct foreground service (the line that actually works on OEM kiosks when Bridge no-ops):
+
+```bash
+adb shell am start-foreground-service --user 0 \
+  -n com.example.ava.gecko/com.example.ava.services.WebViewService \
+  -a ACTION_SHOW \
+  --es url "https://homeassistant.local:8123/lovelace/0"
+```
+
+Android 5–7:
+
+```bash
+adb shell am startservice --user 0 \
+  -n com.example.ava.gecko/com.example.ava.services.WebViewService \
+  -a ACTION_SHOW \
+  --es url "https://homeassistant.local:8123/lovelace/0"
+```
+
+Ask the host to run the same punch (uses last SHOW url if `--es url` is omitted):
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_PRY_GECKO_CHILD \
+  -n com.example.ava/.receivers.AvaControlReceiver \
+  --es url "https://homeassistant.local:8123/lovelace/0"
+```
+
+Bridge activity (fallback only — Theme.NoDisplay can miss SHOW on MIUI):
 
 ```bash
 adb shell am start \
@@ -565,11 +602,13 @@ adb shell cat /sdcard/ava_crash_log.txt
 
 ## Echo Show Specific Commands
 
-On Amazon Echo Show devices, the overlay permission cannot be granted through the standard UI. Ava handles this automatically when root is available:
+On Amazon Echo Show devices the overlay permission cannot be granted through the standard UI. Fire OS hides the page; the LineageOS 18.1 ports (`checkers` / `cronos` / `crown`) set `ro.config.low_ram=true`, which makes Android 10+ disable the "Display over other apps" switch. Ava grants it automatically during onboarding when root or Shizuku is available. Without either, run this once from `adb shell` (plain or root; `pm grant` does not work for this permission, only `appops`):
 
 ```bash
-adb shell su -c "appops set com.example.ava SYSTEM_ALERT_WINDOW allow"
+adb shell cmd appops set com.example.ava SYSTEM_ALERT_WINDOW allow
 ```
+
+Ava's onboarding polls for the grant and continues by itself.
 
 Echo Show devices also have a minimum brightness of 10 (not 0) to prevent the screen from going completely black. Ava handles this automatically.
 
@@ -620,6 +659,14 @@ Used internally by the Gecko engine pack to sync the browser display state:
 
 ```bash
 adb shell am broadcast -a com.example.ava.action.SYNC_BROWSER_VISIBLE --ez browser_visible true
+```
+
+### Exit Fullscreen Overlays
+
+Same command as the Overlay escape notification. Closes every touchable fullscreen overlay and syncs HA `*_display` switches:
+
+```bash
+adb shell am broadcast -a com.example.ava.ACTION_EXIT_FULLSCREEN_OVERLAYS
 ```
 
 ### Reassert Foreground Overlays
@@ -954,6 +1001,9 @@ echo "Ava should now appear in Home Assistant ESPHome integrations."
 | Check for update | `am broadcast -a com.example.ava.ACTION_CHECK_UPDATE` | No |
 | Show update dialog | `am start -a com.example.ava.action.SHOW_UPDATE -n com.example.ava/.MainActivity` | No |
 | Show update dialog (extra) | `am start -n com.example.ava/.MainActivity --ez show_update true` | No |
+| Gecko: punch child SHOW | `am broadcast -n com.example.ava.gecko/com.example.ava.GeckoChildControlReceiver -a com.example.ava.gecko.action.SHOW_BROWSER --es url "URL"` | No |
+| Gecko: child FGS SHOW | `am start-foreground-service --user 0 -n com.example.ava.gecko/com.example.ava.services.WebViewService -a ACTION_SHOW --es url "URL"` | No |
+| Gecko: host pry child | `am broadcast -a com.example.ava.ACTION_PRY_GECKO_CHILD -n com.example.ava/.receivers.AvaControlReceiver --es url "URL"` | No |
 | Gecko: show browser | `am start -a com.example.ava.gecko.action.SHOW_BROWSER -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge --es url "URL"` | No |
 | Gecko: hide browser | `am start -a com.example.ava.gecko.action.HIDE_BROWSER -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
 | Gecko: destroy browser | `am start -a com.example.ava.gecko.action.DESTROY_BROWSER -n com.example.ava.gecko/com.example.ava.GeckoBrowserBridge` | No |
@@ -966,6 +1016,7 @@ echo "Ava should now appear in Home Assistant ESPHome integrations."
 | Gecko: force-stop | `am force-stop com.example.ava.gecko` | No |
 | Gecko: grant overlay | `appops set com.example.ava.gecko SYSTEM_ALERT_WINDOW allow` | No (via ADB) |
 | Sync browser visible | `am broadcast -a com.example.ava.action.SYNC_BROWSER_VISIBLE --ez visible true` | No |
+| Exit fullscreen overlays | `am broadcast -a com.example.ava.ACTION_EXIT_FULLSCREEN_OVERLAYS` | No |
 | Reassert overlays | `am broadcast -a com.example.ava.action.REASSERT_FOREGROUND_OVERLAYS` | No |
 | Request sidebar settings | `am broadcast -a com.example.ava.action.REQUEST_SIDEBAR_SETTINGS` | No |
 | Sidebar command | `am broadcast -a com.example.ava.action.SIDEBAR_COMMAND --es command "CMD" --es payload ""` | No |
